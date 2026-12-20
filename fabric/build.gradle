@@ -77,7 +77,6 @@ dependencies {
         include(implementation("org.lwjgl:lwjgl-openxr:${rootProject.lwjgl_openxr_version}") { transitive = false })
     }
     include(implementation("org.lwjgl:lwjgl-openxr:${rootProject.lwjgl_openxr_version}:natives-linux") { transitive = false })
-    include(implementation("org.lwjgl:lwjgl-openxr:${rootProject.lwjgl_openxr_version}:natives-linux-arm64") { transitive = false })
     include(implementation("org.lwjgl:lwjgl-openxr:${rootProject.lwjgl_openxr_version}:natives-windows") { transitive = false })
 
     // for OSC tracker support
