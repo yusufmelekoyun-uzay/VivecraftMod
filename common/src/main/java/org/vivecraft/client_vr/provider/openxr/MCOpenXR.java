@@ -29,6 +29,7 @@ import org.vivecraft.client_vr.provider.control.ActionType;
 import org.vivecraft.client_vr.provider.control.ControllerType;
 import org.vivecraft.client_vr.provider.control.InputAction;
 import org.vivecraft.client_vr.provider.control.VRInputActionSet;
+import org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler;
 import org.vivecraft.client_vr.provider.openxr.control.ControllerMapping;
 import org.vivecraft.client_vr.provider.openxr.control.XRBinding;
 import org.vivecraft.client_vr.provider.openxr.control.XRInputAction;
@@ -101,6 +102,15 @@ public class MCOpenXR extends MCVR<XRInputAction> {
 
     public Map<ActionBind, Long> mappedBindings = new HashMap<>();
 
+    // QuestCraft: recentering (ported from kelvinalumotos/VivecraftMod 9281a2b). xrAppSpace is the STAGE space
+    // (floor height from the guardian), turned and moved to where LOCAL space is, so "forward" follows the
+    // headset's recenter (holding the Meta button)
+    private XrSpace xrStageSpace;
+    private XrSpace xrLocalSpace;
+    private boolean recenterPending = true;
+    private long recenterTime = 0L;
+    private long guiResetAt = 0L;
+
     public MCOpenXR(Minecraft mc, ClientDataHolderVR dh) {
         super(mc, dh, VivecraftVRMod.INSTANCE);
         OME = this;
@@ -140,6 +150,14 @@ public class MCOpenXR extends MCVR<XRInputAction> {
         if (this.xrViewSpace != null) {
             error = XR10.xrDestroySpace(this.xrViewSpace);
             logError(error, "xrDestroySpace", "xrViewSpace");
+        }
+        if (this.xrStageSpace != null) {
+            error = XR10.xrDestroySpace(this.xrStageSpace);
+            logError(error, "xrDestroySpace", "xrStageSpace");
+        }
+        if (this.xrLocalSpace != null) {
+            error = XR10.xrDestroySpace(this.xrLocalSpace);
+            logError(error, "xrDestroySpace", "xrLocalSpace");
         }
         if (this.session != null) {
             error = XR10.xrDestroySession(this.session);
@@ -227,6 +245,17 @@ public class MCOpenXR extends MCVR<XRInputAction> {
 
             this.time = frameState.predictedDisplayTime();
             this.shouldRender = frameState.shouldRender();
+
+            // QuestCraft: swap the app space before anything of this frame is located in it
+            if (this.recenterPending && this.time >= this.recenterTime) {
+                this.recenterAppSpace();
+            }
+            if (this.guiResetAt != 0L && System.nanoTime() >= this.guiResetAt) {
+                this.guiResetAt = 0L;
+                if (this.mc.gui.screen() != null) {
+                    GuiHandler.onScreenChanged(null, this.mc.gui.screen(), false);
+                }
+            }
 
             error = XR10.xrBeginFrame(
                 this.session,
@@ -598,6 +627,13 @@ public class MCOpenXR extends MCVR<XRInputAction> {
                 case XR10.XR_TYPE_EVENT_DATA_INTERACTION_PROFILE_CHANGED -> {
                 }
                 case XR10.XR_TYPE_EVENT_DATA_REFERENCE_SPACE_CHANGE_PENDING -> {
+                    // QuestCraft: the user recentered (held the Meta button). Follow it once it takes effect.
+                    XrEventDataReferenceSpaceChangePending change =
+                        XrEventDataReferenceSpaceChangePending.create(event.address());
+                    VRSettings.LOGGER.info("QuestCraft: reference space {} changed (recenter)",
+                        change.referenceSpaceType());
+                    this.recenterPending = true;
+                    this.recenterTime = change.changeTime();
                 }
                 default -> {
                 }
@@ -618,10 +654,10 @@ public class MCOpenXR extends MCVR<XRInputAction> {
                 if (this.mc.level == null) {
                     return;
                 }
-                if (this.mc.screen == null) {
+                if (this.mc.gui.screen() == null) {
                     VRSettings.LOGGER.info("QuestCraft: lost headset focus, pausing (singleplayer worlds save)");
                     this.mc.pauseGame(false);
-                } else if (!this.mc.screen.isPauseScreen() && this.mc.getSingleplayerServer() != null) {
+                } else if (!this.mc.gui.screen().isPauseScreen() && this.mc.getSingleplayerServer() != null) {
                     // a screen like the inventory is open, so the game does not pause: save directly
                     VRSettings.LOGGER.info("QuestCraft: lost headset focus, saving the world");
                     var server = this.mc.getSingleplayerServer();
@@ -998,6 +1034,20 @@ public class MCOpenXR extends MCVR<XRInputAction> {
             error = XR10.xrCreateReferenceSpace(this.session, referenceSpaceCreateInfo, pp);
             logError(error, "xrCreateReferenceSpace", "XR_REFERENCE_SPACE_TYPE_VIEW");
             this.xrViewSpace = new XrSpace(pp.get(0), this.session);
+
+            // QuestCraft: plain STAGE and LOCAL spaces, to measure where the recenter put "forward"
+            referenceSpaceCreateInfo.referenceSpaceType(XR10.XR_REFERENCE_SPACE_TYPE_STAGE);
+            error = XR10.xrCreateReferenceSpace(this.session, referenceSpaceCreateInfo, pp);
+            logError(error, "xrCreateReferenceSpace", "XR_REFERENCE_SPACE_TYPE_STAGE (recenter)");
+            if (error >= 0) {
+                this.xrStageSpace = new XrSpace(pp.get(0), this.session);
+            }
+            referenceSpaceCreateInfo.referenceSpaceType(XR10.XR_REFERENCE_SPACE_TYPE_LOCAL);
+            error = XR10.xrCreateReferenceSpace(this.session, referenceSpaceCreateInfo, pp);
+            logError(error, "xrCreateReferenceSpace", "XR_REFERENCE_SPACE_TYPE_LOCAL (recenter)");
+            if (error >= 0) {
+                this.xrLocalSpace = new XrSpace(pp.get(0), this.session);
+            }
         }
     }
 
@@ -1516,5 +1566,60 @@ public class MCOpenXR extends MCVR<XRInputAction> {
     //TODO remove/rework
     public Map<String, XRInputAction> getBinds() {
         return this.inputActions;
+    }
+
+    /**
+     * QuestCraft: makes xrAppSpace a STAGE space turned and moved to LOCAL space's yaw and floor position.
+     * LOCAL is where the headset was when the app started, or the last recenter, so the menu (which sits at
+     * a fixed spot in front of the room origin) ends up in front of the user. Retried every frame until the
+     * runtime can locate LOCAL.
+     */
+    private void recenterAppSpace() {
+        if (this.xrStageSpace == null || this.xrLocalSpace == null) {
+            this.recenterPending = false;
+            return;
+        }
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            XrSpaceLocation location = XrSpaceLocation.calloc(stack).type(XR10.XR_TYPE_SPACE_LOCATION);
+            int error = XR10.xrLocateSpace(this.xrLocalSpace, this.xrStageSpace, this.time, location);
+            long valid = XR10.XR_SPACE_LOCATION_POSITION_VALID_BIT | XR10.XR_SPACE_LOCATION_ORIENTATION_VALID_BIT;
+            if (error < 0 || (location.locationFlags() & valid) != valid) {
+                return;
+            }
+
+            XrQuaternionf q = location.pose().orientation();
+            Vector3f forward = new org.joml.Quaternionf(q.x(), q.y(), q.z(), q.w())
+                .transform(new Vector3f(0.0F, 0.0F, -1.0F));
+            // rotationY(yaw) turns -Z into (-sin(yaw), 0, -cos(yaw))
+            float yaw = (float) Math.atan2(-forward.x, -forward.z);
+            XrVector3f position = location.pose().position$();
+
+            XrPosef pose = XrPosef.calloc(stack);
+            pose.orientation().set(0.0F, (float) Math.sin(yaw * 0.5F), 0.0F, (float) Math.cos(yaw * 0.5F));
+            pose.position$().set(position.x(), 0.0F, position.z());
+
+            XrReferenceSpaceCreateInfo createInfo = XrReferenceSpaceCreateInfo.calloc(stack)
+                .type(XR10.XR_TYPE_REFERENCE_SPACE_CREATE_INFO)
+                .referenceSpaceType(XR10.XR_REFERENCE_SPACE_TYPE_STAGE)
+                .poseInReferenceSpace(pose);
+            PointerBuffer pp = stack.callocPointer(1);
+            error = XR10.xrCreateReferenceSpace(this.session, createInfo, pp);
+            logError(error, "xrCreateReferenceSpace", "recentered STAGE");
+            if (error < 0) {
+                this.recenterPending = false;
+                return;
+            }
+
+            XrSpace old = this.xrAppSpace;
+            this.xrAppSpace = new XrSpace(pp.get(0), this.session);
+            if (old != null) {
+                logError(XR10.xrDestroySpace(old), "xrDestroySpace", "old xrAppSpace");
+            }
+            this.recenterPending = false;
+            // re-place open screens in front of the head once the new poses have reached the game
+            this.guiResetAt = System.nanoTime() + 300_000_000L;
+            VRSettings.LOGGER.info("QuestCraft: recentered, yaw {} deg, offset {} {}",
+                Math.round(Math.toDegrees(yaw)), position.x(), position.z());
+        }
     }
 }
