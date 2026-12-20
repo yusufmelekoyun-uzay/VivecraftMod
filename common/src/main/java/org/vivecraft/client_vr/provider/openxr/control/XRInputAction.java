@@ -39,6 +39,34 @@ public class XRInputAction extends InputAction {
         return handles.getOrDefault(controller, List.of());
     }
 
+    /**
+     * QuestCraft: physical input paths of the handles, per interaction profile, same order as the handles
+     */
+    private final Map<String, List<String>> paths = new HashMap<>();
+
+    public List<String> getPaths(String controller) {
+        return this.paths.getOrDefault(controller, List.of());
+    }
+
+    public void addHandle(String controller, Long handle, ControllerType hand, ActionType actionType, String path) {
+        this.paths.computeIfAbsent(controller, c -> new ArrayList<>()).add(path);
+        addHandle(controller, handle, hand, actionType);
+    }
+
+    /**
+     * QuestCraft: removes all handles of the given interaction profile and resets the input state,
+     * used when the user rebinds this action
+     */
+    public void clearHandles(String controller) {
+        this.handles.remove(controller);
+        this.paths.remove(controller);
+        for (int i = 0; i < this.digitalData.size(); i++) {
+            this.digitalData.set(i, new DigitalData());
+            this.analogData.set(i, new AnalogData());
+        }
+        this.activeAction = 0;
+    }
+
     public void addHandle(String controller, Long handle, ControllerType hand, ActionType actionType) {
         if (!handles.containsKey(controller)) {
             var list = new ArrayList<HandedAction>();
@@ -64,8 +92,15 @@ public class XRInputAction extends InputAction {
         if (this.activeAction == 0) {
             return null;
         }
-        return this.handles.get(controllers[this.digitalData().get(this.activeAction).hand.ordinal()])
-            .get(this.activeAction);
+        ControllerType hand = this.digitalData().get(this.activeAction).hand;
+        if (hand == null) {
+            return null;
+        }
+        List<HandedAction> list = this.handles.get(controllers[hand.ordinal()]);
+        if (list == null || this.activeAction >= list.size()) {
+            return null;
+        }
+        return list.get(this.activeAction);
     }
 
     @Override

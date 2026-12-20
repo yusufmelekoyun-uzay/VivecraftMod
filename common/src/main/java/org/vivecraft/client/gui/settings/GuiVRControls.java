@@ -1,5 +1,6 @@
 package org.vivecraft.client.gui.settings;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -9,7 +10,11 @@ import org.vivecraft.client_vr.settings.VRSettings;
 
 public class GuiVRControls extends GuiVROptionsBase {
     private static final VROptionEntry[] CONTROLS_SETTINGS = new VROptionEntry[]{
-        new VROptionEntry(VRSettings.VrOptions.DUMMY, true),
+        // QuestCraft: controller bindings screen
+        new VROptionEntry("vivecraft.options.screen.bindings.button", (button, mousePos) -> {
+            Minecraft.getInstance().gui.setScreen(new GuiBindings(Minecraft.getInstance().gui.screen()));
+            return true;
+        }, true),
         new VROptionEntry(VRSettings.VrOptions.DUMMY, true),
         new VROptionEntry(VRSettings.VrOptions.DUMMY, true),
         new VROptionEntry(VRSettings.VrOptions.DUMMY, true),
@@ -37,6 +42,12 @@ public class GuiVRControls extends GuiVROptionsBase {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        // QuestCraft: bindings are changed in game on OpenXR, the SteamVR hint doesn't apply
+        if (org.vivecraft.client_vr.ClientDataHolderVR.getInstance().vr instanceof
+            org.vivecraft.client_vr.provider.openxr.MCOpenXR)
+        {
+            return;
+        }
 
         int middle = 240 / 2 - this.minecraft.font.lineHeight / 2 - 24;
         int lineHeight = this.minecraft.font.lineHeight + 3;

@@ -313,7 +313,7 @@
   "vivecraft.options.SEATED_HUD_XHAIR.tooltip": "The direction the HUD will be placed.\nHMD view direction or crosshair pointing direction.",
   "vivecraft.options.BACKPACK_SWITCH.tooltip": "If turned on, reaching behind your head with the right or left controller will trigger the set keybinds.",
   "vivecraft.options.BACKPACK_SWITCH_MAIN_HAND.tooltip": "The keybind triggered when reaching with the main hand behind the head.",
-  "vivecraft.options.BACKPACK_SWITCH_OFFHAND.tooltip":  "The keybind triggered when reaching with the offhand behind the head.",
+  "vivecraft.options.BACKPACK_SWITCH_OFFHAND.tooltip": "The keybind triggered when reaching with the offhand behind the head.",
   "vivecraft.options.ANALOG_MOVEMENT.tooltip": "Walking speed will be determined by the controller button axis, if the bound button has a variable axis.\n\nFor full analog control it is better to use \"Move/Strafe\" or \"Move/Rotate\".",
   "vivecraft.options.DIGITAL_MOVEMENT_DEADZONE.tooltip": "Determines how far an axis input needs to be pressed in non-analog mode to trigger a movement. This is also used for 'Analog Movement' to simulate presses of the movement keys for mod compatibility.",
   "vivecraft.options.AUTO_SPRINT.tooltip": "While using freemove, sprint will automatically activate when the axis reaches the configured threshold.",
@@ -485,7 +485,6 @@
   "vivecraft.messages.airtypingwarning": "You are typing without a screen open. If you're trying to use key bindings, enable \"Keyboard Presses Bindings\" in the VR settings.",
   "vivecraft.messages.gctitle": "Non-optimal Garbage Collector",
   "vivecraft.messages.gcinfo": "Your current garbage collector is %s, which is not optimal for Vivecraft and will likely cause hitching and framerate drops.\n\nYour system appears sufficient to use %s and %s GB or more of heap memory, which is recommended for the smoothest experience. Add %s to your Java arguments to use it.\n\nIf you're unsure how to modify your Java arguments, press \"%s\" below.",
-
   "_comment_m": "mixin version exclusive strings",
   "vivecraft.options.screen.settings": "Vivecraft Settings",
   "vivecraft.options.screen.server": "Server Settings",
@@ -758,7 +757,6 @@
   "vivecraft.messages.noteleport": "This server has teleporting explicitly disabled. Restricted movement mode (fallback to free move) has been enabled.",
   "vivecraft.messages.mirroroff": "Mirror is OFF",
   "vivecraft.messages.shifttopickcolor": "Hold shift when clicking a key to pick its color.",
-
   "vivecraft.messages.tracker.waist": "Waist",
   "vivecraft.messages.tracker.rightFoot": "Right Foot",
   "vivecraft.messages.tracker.leftFoot": "Left Foot",
@@ -768,11 +766,9 @@
   "vivecraft.messages.tracker.leftKnee": "Left Knee",
   "vivecraft.messages.tracker.camera": "Camera",
   "vivecraft.messages.tracker.unknown": "Unknown",
-
   "vivecraft.gui.update": "§aⓘ§r Update",
   "vivecraft.gui.vr": "VR: %s",
   "vivecraft.gui.continueWithout": "Continue Without Vivecraft",
-
   "vivecraft.toasts.move1": "Move with %s",
   "vivecraft.toasts.move2": "Move with %s and %s",
   "vivecraft.toasts.move3": "Move with %s, %s and %s",
@@ -781,10 +777,8 @@
   "vivecraft.toasts.point_controller.left": "left Controller",
   "vivecraft.toasts.point_controller.right": "right Controller",
   "vivecraft.toasts.teleport": "Teleport with %s",
-
   "vivecraft.keyboard.keymap.custom": "Custom",
   "vivecraft.keyboard.keymap.system": "System",
-
   "vivecraft.keyboard.key.shift": "Shift",
   "vivecraft.keyboard.key.tab": "Tab",
   "vivecraft.keyboard.key.esc": "Esc",
@@ -794,9 +788,7 @@
   "vivecraft.keyboard.key.copy": "Copy",
   "vivecraft.keyboard.key.paste": "Paste",
   "vivecraft.keyboard.key.switch": "Switch",
-
   "vivecraft.formatting.name_value": "%s: %s",
-
   "vivecraft.serverSettings.general": "General Settings",
   "vivecraft.serverSettings.general.debug": "Debug Logging",
   "vivecraft.serverSettings.general.checkForUpdate": "Check for Updates",
@@ -812,7 +804,6 @@
   "vivecraft.serverSettings.general.sendDataToOwner": "Send Data to Owner",
   "vivecraft.serverSettings.general.kickPlayersOnSettingUpdate": "Kick players on setting change",
   "vivecraft.serverSettings.general.minViveVersion": "Minimum Vivecraft Version",
-
   "vivecraft.serverSettings.messages": "Messages Settings",
   "vivecraft.serverSettings.messages.enabled": "Enable Messages",
   "vivecraft.serverSettings.messages.welcomeVR": "VR Welcome Message",
@@ -831,7 +822,6 @@
   "vivecraft.serverSettings.messages.deathByMobNonVR": "NonVR Death by Mob Message",
   "vivecraft.serverSettings.messages.deathByMobSeated": "Seated VR Death by Mob Message",
   "vivecraft.serverSettings.messages.deathByMobVanilla": "Non Vivecraft Death by Mob Message",
-
   "vivecraft.serverSettings.vrChanges": "Vanilla Modifications for VR Players",
   "vivecraft.serverSettings.vrChanges.creeperSwellDistance": "Creeper Swell Distance",
   "vivecraft.serverSettings.vrChanges.mobAttackRangeAdjustment": "Mobs Melee Range Adjustment",
@@ -854,7 +844,6 @@
   "vivecraft.serverSettings.vrChanges.bow.headshotIndicator.AUDIO": "Audio",
   "vivecraft.serverSettings.vrChanges.bow.headshotIndicator.VISUAL": "Visual",
   "vivecraft.serverSettings.vrChanges.bow.headshotIndicator.BOTH": "Both",
-
   "vivecraft.serverSettings.pvp": "PVP Settings",
   "vivecraft.serverSettings.pvp.notifyBlockedDamage": "Send Damage Negated Notification",
   "vivecraft.serverSettings.pvp.VRvsVR": "Allow Standing VR vs Standing VR Damage",
@@ -862,7 +851,6 @@
   "vivecraft.serverSettings.pvp.VRvsSEATEDVR": "Allow Standing VR vs Seated VR Damage",
   "vivecraft.serverSettings.pvp.VRvsNONVR": "Allow Standing VR vs NonVR Damage",
   "vivecraft.serverSettings.pvp.SEATEDVRvsNONVR": "Allow Seated VR vs NonVR Damage",
-
   "vivecraft.serverSettings.climbey": "Climbey Motion Settings",
   "vivecraft.serverSettings.climbey.enabled": "Allow Climbey Climb/Jump",
   "vivecraft.serverSettings.climbey.foodExhaustion": "Climbey Climb/Jump exhaustion",
@@ -871,10 +859,8 @@
   "vivecraft.serverSettings.climbey.blockmode.WHITELIST": "Whitelist",
   "vivecraft.serverSettings.climbey.blockmode.BLACKLIST": "Blacklist",
   "vivecraft.serverSettings.climbey.blocklist": "Climbey Blocklist",
-
   "vivecraft.serverSettings.crawling": "Roomscale Crawling Settings",
   "vivecraft.serverSettings.crawling.enabled": "Allow Roomscale Crawling",
-
   "vivecraft.serverSettings.teleport": "Teleport Settings",
   "vivecraft.serverSettings.teleport.enabled": "Allow Teleporting",
   "vivecraft.serverSettings.teleport.foodExhaustion": "Teleport exhaustion",
@@ -882,23 +868,18 @@
   "vivecraft.serverSettings.teleport.upLimit": "Forced Up Teleport Limit",
   "vivecraft.serverSettings.teleport.downLimit": "Forced Down Teleport Limit",
   "vivecraft.serverSettings.teleport.horizontalLimit": "Forced Horizontal Teleport Limit",
-
   "vivecraft.serverSettings.worldScale": "Worldscale Settings",
   "vivecraft.serverSettings.worldScale.limitRange": "Limit Worldscale Range",
   "vivecraft.serverSettings.worldScale.min": "Minimum Worldscale",
   "vivecraft.serverSettings.worldScale.max": "Maximum Worldscale",
-
   "vivecraft.serverSettings.settingOverrides": "Other Clientsetting Overrides",
   "vivecraft.serverSettings.settingOverrides.thirdPersonItems": "Force 'Raw Item Positions'",
   "vivecraft.serverSettings.settingOverrides.thirdPersonItemsCustom": "Force 'Raw Custom Item Positions'",
-
   "vivecraft.serverSettings.vrSwitching": "VR Hotswitch Settings",
   "vivecraft.serverSettings.vrSwitching.enabled": "Allow switching between VR / NonVR",
-
   "vivecraft.serverSettings.debug": "Debug Settings",
   "vivecraft.serverSettings.debug.debugParticles": "Device Direction Particles",
   "vivecraft.serverSettings.debug.debugParticlesHead": "Head Direction Particles",
-
   "vivecraft.serverSettings.general.debug.tooltip": "Will log clients that connect with Vivecraft and their Vivecraft version.",
   "vivecraft.serverSettings.general.checkForUpdate.tooltip": "Will check for new mod versions when an OP logs into the server and sends a system message to them.",
   "vivecraft.serverSettings.general.checkForUpdateType.tooltip": "What updates to check for.\n r: Release, b: Beta, a: Alpha",
@@ -910,7 +891,6 @@
   "vivecraft.serverSettings.general.sendDataToOwner.tooltip": "Sends the player position data also back to the player that sent it, usually not needed.\n Enable this on a dedicated server when using replay mod or something similar.",
   "vivecraft.serverSettings.general.kickPlayersOnSettingUpdate.tooltip": "Kicks players on setting changes, if they don't support updating that setting on the fly. So it forces a rejoin.",
   "vivecraft.serverSettings.general.minViveVersion.tooltip": "Minimum Vivecraft Version that is allowed to join the Server.\n If a player joins with a lower version, they will be kicked.\n Format should be: X.X.X",
-
   "vivecraft.serverSettings.messages.tooltip": "Configure messages that are sent when players do specific actions.",
   "vivecraft.serverSettings.messages.tooltipall": "Set message to nothing to not send. e.g., leaveMessage = \"\"\n Use '&player' in any message for the player name.\n For messages that take two placeholders (i.e., death by mob) use '&cause' for the second placeholder.",
   "vivecraft.serverSettings.messages.enabled.tooltip": "Enable or disable all messages.",
@@ -930,7 +910,6 @@
   "vivecraft.serverSettings.messages.deathByMobSeated.tooltip": "Message sent when a player dies because of a mob with VR in seated mode.",
   "vivecraft.serverSettings.messages.deathByMobVanilla.tooltip": "Message sent when a player dies because of a mob without Vivecraft.",
   "vivecraft.serverSettings.messages.KickOutdatedViveVersion.tooltip": "Message sent to a player when they get kicked because of the 'Minimum Vivecraft Version' setting.\n Use '&minVersion' to access the required Vivecraft version. \n Use '&userVersion' to access the users Vivecraft version.",
-
   "vivecraft.serverSettings.vrChanges.creeperSwellDistance.tooltip": "Distance at which creepers swell and explode for standing VR players.\n Vanilla distance: 3",
   "vivecraft.serverSettings.vrChanges.mobAttackRangeAdjustment.tooltip": "Adjusts the range in which mobs can use melee attacks against standing VR players.\n This is a reduction to the vanilla range (0.8 blocks), so 0.0 causes no change, and -0.7 means the mobs need to almost touch the player to cause an attack.\n When set very low, mobs might stop right in front of the player without attacking!",
   "vivecraft.serverSettings.vrChanges.dualWielding.tooltip": "Allows vr players to hit/mine with their non-dominant hand items.",
@@ -947,40 +926,31 @@
   "vivecraft.serverSettings.vrChanges.bow.seatedHeadshotMultiplier.tooltip": "Headshot damage multiplier for VR players in seated mode.\n Set to 1.0 to disable.",
   "vivecraft.serverSettings.vrChanges.bow.vanillaHeadshotMultiplier.tooltip": "Headshot damage multiplier for Vanilla/NonVR players.\n Set to 1.0 to disable.",
   "vivecraft.serverSettings.vrChanges.bow.headshotIndicator.tooltip": "Indicator to notify players that they got a headshot. Options are:\n \"NONE\": No indicator.\n \"AUDIO\": Plays a sound near the shooter.\n \"VISUAL\": Spawns particles at the hit location.\n \"BOTH\": Both Audio and Visual indicators.",
-
   "vivecraft.serverSettings.pvp.notifyBlockedDamage.tooltip": "Notifies the player that tried to cause damage, that it was blocked from the server.",
   "vivecraft.serverSettings.pvp.VRvsVR.tooltip": "Allows Standing VR players to damage each other.",
   "vivecraft.serverSettings.pvp.SEATEDVRvsSEATEDVR.tooltip": "Allows Seated VR players to damage each other.",
   "vivecraft.serverSettings.pvp.VRvsSEATEDVR.tooltip": "Allows Standing VR players and Seated VR Players to damage each other.",
   "vivecraft.serverSettings.pvp.VRvsNONVR.tooltip": "Allows Standing VR players and Non VR players to damage each other.",
   "vivecraft.serverSettings.pvp.SEATEDVRvsNONVR.tooltip": "Allows Seated VR players and Non VR players to damage each other.",
-
   "vivecraft.serverSettings.climbey.enabled.tooltip": "Allows the use of 'Jump Boots' and 'Climb Claws'.",
   "vivecraft.serverSettings.climbey.foodExhaustion.tooltip": "If enabled, hanging on walls with the 'Climb Claws', or jumping with the 'Jump Boots' will cause exhaustion.",
   "vivecraft.serverSettings.climbey.blockmode.tooltip": "Specifies how the blocks in the blocklist are interpreted. Options are:\n \"DISABLED\": List is ignored. All blocks are climbable.\n \"WHITELIST\": Only blocks on the list are climbable.\n \"BLACKLIST\": All blocks are climbable except those on the list",
   "vivecraft.serverSettings.climbey.blocklist.tooltip": "List of block names for use with WHITELIST/BLACKLIST block mode.\n Blocks can be of the form 'blockid' for vanilla or 'modid:blockid' for modded blocks",
-
   "vivecraft.serverSettings.crawling.enabled.tooltip": "Allows VR players to get into the crawl state by getting low to the ground. Disabling does not prevent vanilla crawling.",
-
   "vivecraft.serverSettings.teleport.enabled.tooltip": "Allows VR players to use teleport movement. It is recommended to leave this enabled for players prone to VR sickness.\n Disabling this only works for Vivecraft 1.3.0+ clients.",
   "vivecraft.serverSettings.teleport.foodExhaustion.tooltip": "If enabled, teleporting up blocks will cause exhaustion.",
   "vivecraft.serverSettings.teleport.limitedSurvival.tooltip": "Enforces limited teleport range and frequency in Survival.",
   "vivecraft.serverSettings.teleport.upLimit.tooltip": "Maximum number of blocks players in Survival mode can teleport up. Set to 0 to disable.",
   "vivecraft.serverSettings.teleport.downLimit.tooltip": "Maximum number of blocks players in Survival mode can teleport down. Set to 0 to disable.",
   "vivecraft.serverSettings.teleport.horizontalLimit.tooltip": "Maximum number of blocks players in Survival mode can teleport horizontally. Set to 0 to disable.",
-
   "vivecraft.serverSettings.worldScale.limitRange.tooltip": "Limit the range of worldscales players are allowed to use.",
   "vivecraft.serverSettings.worldScale.min.tooltip": "Lower limit of allowed worldscale",
   "vivecraft.serverSettings.worldScale.max.tooltip": "Upper limit of allowed worldscale",
-
   "vivecraft.serverSettings.settingOverrides.thirdPersonItems.tooltip": "Forces players to use the 'Raw Item Positions' setting",
   "vivecraft.serverSettings.settingOverrides.thirdPersonItemsCustom.tooltip": "Forces players to use the 'Raw Item Positions' setting, only for items with custom model data/custom item models.",
-
   "vivecraft.serverSettings.vrSwitching.enabled.tooltip": "Allows players to switch between VR and NonVR on the fly.\n If disabled, they will be locked to the mode they joined with.",
-
   "vivecraft.serverSettings.debug.debugParticles.tooltip": "Will spawn particles at VR players device positions, to indicate the server VR data state.",
   "vivecraft.serverSettings.debug.debugParticlesHead.tooltip": "Will spawn particles at VR players head position, to indicate the server VR data state.",
-
   "tag.item.vivecraft.arrows": "Vivecraft Arrow",
   "tag.item.vivecraft.bow_exclusion": "Vivecraft non Roomscale Bow",
   "tag.item.vivecraft.brushes": "Vivecraft Brush",
@@ -1009,8 +979,31 @@
   "tag.item.vivecraft.moditems.balkons_weaponsmod.flails": "Vivecraft Balkon's WeaponMod Flail",
   "tag.item.vivecraft.moditems.balkons_weaponsmod.rotated": "Vivecraft Balkon's WeaponMod Rotated",
   "tag.item.vivecraft.moditems.balkons_weaponsmod.weapons": "Vivecraft Balkon's WeaponMod Weapon",
-
   "tag.block.vivecraft.climbable": "Vivecraft Climbable Block",
   "tag.block.vivecraft.crops": "Vivecraft Crop",
-  "tag.block.vivecraft.music_blocks": "Vivecraft Music Block"
+  "tag.block.vivecraft.music_blocks": "Vivecraft Music Block",
+  "vivecraft.options.screen.bindings": "Controller Bindings",
+  "vivecraft.options.screen.bindings.button": "Controller Bindings...",
+  "vivecraft.options.bindings.help": "Click an action, then press the button you want for it",
+  "vivecraft.options.bindings.tooltip": "Click, release, then press the controller button this action should use.\nThe button is removed from other actions that are active at the same time.",
+  "vivecraft.options.bindings.press": "Press a button",
+  "vivecraft.options.bindings.waiting": "Press the button for '%s' (8 seconds)",
+  "vivecraft.options.bindings.cancelled": "No button pressed, nothing changed",
+  "vivecraft.options.bindings.assigned": "'%s' is now on %s",
+  "vivecraft.options.bindings.restart": "Restart the game to apply.",
+  "vivecraft.options.bindings.reset": "Reset to Defaults",
+  "vivecraft.options.bindings.resetdone": "All bindings are back to default.",
+  "vivecraft.options.bindings.none": "(none)",
+  "vivecraft.options.bindings.unavailable": "Only available in VR with OpenXR controllers",
+  "vivecraft.xrinput.left.x.click": "X",
+  "vivecraft.xrinput.left.y.click": "Y",
+  "vivecraft.xrinput.right.a.click": "A",
+  "vivecraft.xrinput.right.b.click": "B",
+  "vivecraft.xrinput.left.menu.click": "Menu (☰)",
+  "vivecraft.xrinput.left.trigger.value": "Left Trigger",
+  "vivecraft.xrinput.right.trigger.value": "Right Trigger",
+  "vivecraft.xrinput.left.squeeze.value": "Left Grip",
+  "vivecraft.xrinput.right.squeeze.value": "Right Grip",
+  "vivecraft.xrinput.left.thumbstick.click": "Left Stick Click",
+  "vivecraft.xrinput.right.thumbstick.click": "Right Stick Click"
 }

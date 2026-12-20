@@ -32,6 +32,7 @@ import org.vivecraft.client_vr.provider.control.VRInputActionSet;
 import org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler;
 import org.vivecraft.client_vr.provider.openxr.control.ControllerMapping;
 import org.vivecraft.client_vr.provider.openxr.control.XRBinding;
+import org.vivecraft.client_vr.provider.openxr.control.XRBindingOverrides;
 import org.vivecraft.client_vr.provider.openxr.control.XRInputAction;
 import org.vivecraft.client_vr.render.RenderConfigException;
 import org.vivecraft.client_vr.settings.VRSettings;
@@ -41,6 +42,7 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
+import javax.annotation.Nullable;
 import java.util.*;
 
 import static org.lwjgl.system.MemoryStack.*;
@@ -185,8 +187,11 @@ public class MCOpenXR extends MCVR<XRInputAction> {
         } else {
             var action = this.getInputAction(keyMapping);
             for (ControllerType controllerType : ControllerType.values()) {
-                var handedaction = action.getHandle(this.activeController[controllerType.ordinal()])
-                    .get(action.activeAction);
+                var handleList = action.getHandle(this.activeController[controllerType.ordinal()]);
+                if (action.activeAction >= handleList.size()) {
+                    continue;
+                }
+                var handedaction = handleList.get(action.activeAction);
                 if (handedaction.hand() != controllerType) {
                     continue;
                 }
@@ -1273,6 +1278,158 @@ public class MCOpenXR extends MCVR<XRInputAction> {
             ActionType.POSE, actionSet, BOTH_HANDS[0]);
     }
 
+    // QuestCraft: in game rebinding of controller buttons
+    private record Suggestion(long handle, VRInputActionSet set, String path) {}
+
+    /**
+     * interaction profiles where every button was suggested for every action set, so they can be rebound live
+     */
+    private final Set<String> rebindableProfiles = new HashSet<>();
+
+    private static ControllerType handOf(String path) {
+        return path.contains("/left/") ? ControllerType.LEFT : ControllerType.RIGHT;
+    }
+
+    /**
+     * @return if the path is a button or trigger/grip, that can be used for a button action
+     */
+    public static boolean isButtonPath(String path) {
+        if (path.contains("/system/")) return false;
+        return path.endsWith("/click") || path.endsWith("/trigger/value") || path.endsWith("/squeeze/value");
+    }
+
+    private int suggestBindings(String headset, List<Suggestion> suggestions) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            // no duplicate action/input pairs
+            Set<String> seen = new HashSet<>();
+            List<Suggestion> list = new ArrayList<>();
+            for (Suggestion suggestion : suggestions) {
+                if (seen.add(suggestion.handle() + "|" + suggestion.path())) {
+                    list.add(suggestion);
+                }
+            }
+            XrActionSuggestedBinding.Buffer bindings = XrActionSuggestedBinding.calloc(list.size() + 6, stack);
+            for (int i = 0; i < list.size(); i++) {
+                Suggestion suggestion = list.get(i);
+                bindings.get(i).set(
+                    new XrAction(suggestion.handle(),
+                        new XrActionSet(this.actionSetHandles.get(suggestion.set()), this.instance)),
+                    getPath(suggestion.path()));
+            }
+            int n = list.size();
+            XrActionSet actionSet = new XrActionSet(this.actionSetHandles.get(VRInputActionSet.GLOBAL),
+                this.instance);
+            bindings.get(n).set(new XrAction(this.grip[RIGHT_CONTROLLER], actionSet),
+                getPath("/user/hand/right/input/grip/pose"));
+            bindings.get(n + 1).set(new XrAction(this.grip[LEFT_CONTROLLER], actionSet),
+                getPath("/user/hand/left/input/grip/pose"));
+            bindings.get(n + 2).set(new XrAction(this.aim[RIGHT_CONTROLLER], actionSet),
+                getPath("/user/hand/right/input/aim/pose"));
+            bindings.get(n + 3).set(new XrAction(this.aim[LEFT_CONTROLLER], actionSet),
+                getPath("/user/hand/left/input/aim/pose"));
+            bindings.get(n + 4).set(new XrAction(this.haptics[RIGHT_CONTROLLER], actionSet),
+                getPath("/user/hand/right/output/haptic"));
+            bindings.get(n + 5).set(new XrAction(this.haptics[LEFT_CONTROLLER], actionSet),
+                getPath("/user/hand/left/output/haptic"));
+
+            XrInteractionProfileSuggestedBinding suggested_binds = XrInteractionProfileSuggestedBinding.calloc(
+                stack);
+            suggested_binds.type$Default();
+            suggested_binds.next(MemoryUtil.NULL);
+            suggested_binds.interactionProfile(getPath(headset));
+            suggested_binds.suggestedBindings(bindings);
+
+            return XR10.xrSuggestInteractionProfileBindings(this.instance, suggested_binds);
+        }
+    }
+
+    /**
+     * @return the interaction profile of the controllers in use, or null if none is known yet
+     */
+    @Nullable
+    public String getActiveProfile() {
+        if (this.activeController[RIGHT_CONTROLLER] != null && !this.activeController[RIGHT_CONTROLLER].isEmpty()) {
+            return this.activeController[RIGHT_CONTROLLER];
+        }
+        if (this.activeController[LEFT_CONTROLLER] != null && !this.activeController[LEFT_CONTROLLER].isEmpty()) {
+            return this.activeController[LEFT_CONTROLLER];
+        }
+        return null;
+    }
+
+    /**
+     * @return if bindings of this profile can be changed without a restart
+     */
+    public boolean canRebindLive(String profile) {
+        return this.rebindableProfiles.contains(profile);
+    }
+
+    public List<String> getDefaultPaths(String profile, String actionName) {
+        List<String> paths = new ArrayList<>();
+        for (XRBinding binding : XRBinding.getBinding(profile)) {
+            if (binding.key().equals(actionName)) {
+                paths.add(binding.controller());
+            }
+        }
+        return paths;
+    }
+
+    /**
+     * changes the physical inputs of the action, the change is not saved here
+     */
+    public void rebind(String profile, String actionName, List<String> paths) {
+        XRInputAction action = this.getInputActionByName(actionName);
+        if (action == null) return;
+        action.unpressBindingImmediately();
+        action.clearHandles(profile);
+        Map<String, ActionType> mapping = ControllerMapping.getMapping(profile);
+        for (String path : paths) {
+            Long handle = this.mappedBindings.get(new ActionBind(action.actionSet, path));
+            if (!mapping.containsKey(path) || handle == null || handle == 0L) continue;
+            action.addHandle(profile, handle, handOf(path), mapping.get(path), path);
+        }
+        if (action.type == null) {
+            action.setType(ActionType.BOOLEAN);
+        }
+    }
+
+    /**
+     * @return the first button that is held down right now on the current controllers, or null if none
+     */
+    @Nullable
+    public String getPressedButton() {
+        String profile = this.getActiveProfile();
+        if (profile == null || this.session == null) return null;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            for (var entry : ControllerMapping.getMapping(profile).entrySet()) {
+                String path = entry.getKey();
+                if (!isButtonPath(path)) continue;
+                for (VRInputActionSet set : VRInputActionSet.values()) {
+                    Long handle = this.mappedBindings.get(new ActionBind(set, path));
+                    if (handle == null || handle == 0L) continue;
+                    XrActionStateGetInfo info = XrActionStateGetInfo.calloc(stack);
+                    info.type$Default();
+                    info.action(new XrAction(handle, new XrActionSet(this.actionSetHandles.get(set), this.instance)));
+                    info.subactionPath(getPath(path.contains("/left/") ? BOTH_HANDS[0] : BOTH_HANDS[1]));
+                    boolean pressed;
+                    if (entry.getValue() == ActionType.VEC1) {
+                        XrActionStateFloat state = XrActionStateFloat.calloc(stack).type$Default();
+                        pressed = XR10.xrGetActionStateFloat(this.session, info, state) >= 0 &&
+                            state.isActive() && state.currentState() > 0.75F;
+                    } else {
+                        XrActionStateBoolean state = XrActionStateBoolean.calloc(stack).type$Default();
+                        pressed = XR10.xrGetActionStateBoolean(this.session, info, state) >= 0 &&
+                            state.isActive() && state.currentState();
+                    }
+                    if (pressed) {
+                        return path;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     private void loadDefaultBindings() {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             int error;
@@ -1281,72 +1438,63 @@ public class MCOpenXR extends MCVR<XRInputAction> {
 //                if (!"/interaction_profiles/oculus/touch_controller".equals(headset)) {
 //                    continue;
 //                }
-                XRBinding[] defaultBindings = XRBinding.getBinding(headset).toArray(new XRBinding[0]);
-                XrActionSuggestedBinding.Buffer bindings = XrActionSuggestedBinding.calloc(defaultBindings.length + 6,
-                    stack); //TODO different way of adding controller poses
-
-                for (int i = 0; i < defaultBindings.length; i++) {
-                    XRBinding binding = defaultBindings[i];
+                // QuestCraft: java side mapping (defaults, with the user's changes on top)
+                Map<String, ActionType> mapping = ControllerMapping.getMapping(headset);
+                Map<String, List<String>> overrides = XRBindingOverrides.get(headset);
+                List<Suggestion> basic = new ArrayList<>();
+                for (XRBinding binding : XRBinding.getBinding(headset)) {
                     XRInputAction inputAction = this.getInputActionByName(binding.key());
-                    if (binding.actionSet() != null) {
-                        //inputAction.actionSet = binding.actionSet(); //TODO?
+                    if (inputAction == null) {
+                        VRSettings.LOGGER.error("No input action '{}'", binding.key());
+                        continue;
                     }
-                    long handle = this.mappedBindings.get(new ActionBind(inputAction.actionSet, binding.controller()));
-                    ActionType type = ControllerMapping.getMapping(headset).get(binding.controller());
-                    inputAction.addHandle(headset, handle,
-                        binding.controller().contains("/left/") ? ControllerType.LEFT :
-                            ControllerType.RIGHT, type);
                     inputAction.setType(binding.actionType());
-                    if (inputAction.getHandle(headset).isEmpty() || handle == 0L) {
+                    if (overrides.containsKey(binding.key())) {
+                        continue;
+                    }
+                    Long handle = this.mappedBindings.get(new ActionBind(inputAction.actionSet, binding.controller()));
+                    if (handle == null || handle == 0L) {
                         VRSettings.LOGGER.error("Handle for '{}'/'{}' is null", binding.key(), binding.controller());
                         continue;
                     }
-                    bindings.get(i).set(
-                        new XrAction(handle,
-                            new XrActionSet(this.actionSetHandles.get(inputAction.actionSet), this.instance)),
-                        getPath(binding.controller())
-                    );
+                    inputAction.addHandle(headset, handle, handOf(binding.controller()),
+                        mapping.get(binding.controller()), binding.controller());
+                    basic.add(new Suggestion(handle, inputAction.actionSet, binding.controller()));
+                }
+                for (var override : overrides.entrySet()) {
+                    XRInputAction inputAction = this.getInputActionByName(override.getKey());
+                    if (inputAction == null) continue;
+                    if (inputAction.type == null) inputAction.setType(ActionType.BOOLEAN);
+                    for (String path : override.getValue()) {
+                        Long handle = this.mappedBindings.get(new ActionBind(inputAction.actionSet, path));
+                        if (!mapping.containsKey(path) || handle == null || handle == 0L) continue;
+                        inputAction.addHandle(headset, handle, handOf(path), mapping.get(path), path);
+                        basic.add(new Suggestion(handle, inputAction.actionSet, path));
+                    }
                 }
 
-                //TODO make this also changeable?
-                XrActionSet actionSet = new XrActionSet(this.actionSetHandles.get(VRInputActionSet.GLOBAL),
-                    this.instance);
-                bindings.get(defaultBindings.length).set(
-                    new XrAction(this.grip[RIGHT_CONTROLLER], actionSet),
-                    getPath("/user/hand/right/input/grip/pose")
-                );
-                bindings.get(defaultBindings.length + 1).set(
-                    new XrAction(this.grip[LEFT_CONTROLLER], actionSet),
-                    getPath("/user/hand/left/input/grip/pose")
-                );
-                bindings.get(defaultBindings.length + 2).set(
-                    new XrAction(this.aim[RIGHT_CONTROLLER], actionSet),
-                    getPath("/user/hand/right/input/aim/pose")
-                );
-                bindings.get(defaultBindings.length + 3).set(
-                    new XrAction(this.aim[LEFT_CONTROLLER], actionSet),
-                    getPath("/user/hand/left/input/aim/pose")
-                );
+                // QuestCraft: suggest every button for every action set, so bindings can be changed in game
+                // (OpenXR bindings are fixed after xrAttachSessionActionSets)
+                List<Suggestion> full = new ArrayList<>(basic);
+                for (VRInputActionSet set : VRInputActionSet.values()) {
+                    for (String path : mapping.keySet()) {
+                        if (!isButtonPath(path)) continue;
+                        Long handle = this.mappedBindings.get(new ActionBind(set, path));
+                        if (handle != null && handle != 0L) {
+                            full.add(new Suggestion(handle, set, path));
+                        }
+                    }
+                }
 
-                bindings.get(defaultBindings.length + 4).set(
-                    new XrAction(this.haptics[RIGHT_CONTROLLER], actionSet),
-                    getPath("/user/hand/right/output/haptic")
-                );
-
-                bindings.get(defaultBindings.length + 5).set(
-                    new XrAction(this.haptics[LEFT_CONTROLLER], actionSet),
-                    getPath("/user/hand/left/output/haptic")
-                );
-
-                XrInteractionProfileSuggestedBinding suggested_binds = XrInteractionProfileSuggestedBinding.calloc(
-                    stack);
-                suggested_binds.type$Default();
-                suggested_binds.next(MemoryUtil.NULL);
-                suggested_binds.interactionProfile(getPath(headset));
-                suggested_binds.suggestedBindings(bindings);
-
-                error = XR10.xrSuggestInteractionProfileBindings(this.instance, suggested_binds);
-                logError(error, "xrSuggestInteractionProfileBindings", headset);
+                error = this.suggestBindings(headset, full);
+                if (error >= 0) {
+                    this.rebindableProfiles.add(headset);
+                } else {
+                    VRSettings.LOGGER.warn("Suggesting all inputs for {} failed ({}), using defaults only", headset,
+                        error);
+                    error = this.suggestBindings(headset, basic);
+                    logError(error, "xrSuggestInteractionProfileBindings", headset);
+                }
             }
 
 
