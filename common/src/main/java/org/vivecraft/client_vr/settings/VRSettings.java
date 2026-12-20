@@ -312,7 +312,7 @@ public class VRSettings {
     @SettingField
     public boolean unlabeledTrackersUsed = false;
     @SettingField(VrOptions.ENABLE_MULTIVIEW)
-    public boolean enableMultiview = true;
+    public boolean enableMultiview = false; // QuestCraft: off, LTW (GL -> GLES) on Quest cannot render multiview
     @SettingField(VrOptions.OSC_TRACKER_PORT)
     public int oscTrackerPort = 9000;
     @SettingField(config = "FBTOFFSETS")
