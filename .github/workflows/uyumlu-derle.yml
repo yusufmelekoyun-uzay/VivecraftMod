@@ -39,7 +39,8 @@ jobs:
       - name: Pick the mod jar
         id: jar
         run: |
-          JAR=$(ls fabric/build/libs/*.jar | grep -v -E -- '-(sources|dev|dev-shadow|api)\.jar$' | head -n1)
+          ls -la build/libs fabric/build/libs 2>/dev/null || true
+          JAR=$(ls build/libs/*.jar fabric/build/libs/*.jar 2>/dev/null | grep -i fabric | grep -v -E -- '-(sources|dev|dev-shadow|api)\.jar$' | head -n1)
           echo "Found: $JAR"
           test -n "$JAR"
           mkdir -p out
