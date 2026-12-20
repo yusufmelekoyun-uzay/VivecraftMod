@@ -8,6 +8,7 @@
     "SodiumLeavesBlockMixin",
     "SodiumWorldRendererVRMixin",
     "caffeinemc.EntityRendererMixin",
+    "caffeinemc.UniformBufferManagerVRMixin",
     "jellysquid.EntityRendererMixin"
   ],
   "minVersion": "0.8.4"
