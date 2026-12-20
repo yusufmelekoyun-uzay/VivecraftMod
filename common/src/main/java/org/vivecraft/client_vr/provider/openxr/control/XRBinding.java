@@ -27,13 +27,16 @@ public record XRBinding(@Nullable VRInputActionSet actionSet, String key, String
         return set;
     }
 
+    // QuestCraft: the classic QuestCraft Quest layout (as in QuestCraft 1.21 and the 26.1.2 build):
+    // menu = left menu button, inventory = Y, teleport = X, use = left trigger, attack = right trigger, jump = A,
+    // radial menu = B, sneak = right stick click, hotbar = grips
     private static HashSet<XRBinding> quest2Bindings() {
         HashSet<XRBinding> set = new HashSet<>();
 
         set.add(
-            new XRBinding(null, "/actions/global/in/vivecraft.key.ingameMenuButton", "/user/hand/left/input/y/click",
+            new XRBinding(null, "/actions/global/in/vivecraft.key.ingameMenuButton", "/user/hand/left/input/menu/click",
                 ActionType.BOOLEAN));
-        set.add(new XRBinding(null, "/actions/global/in/key.inventory", "/user/hand/left/input/x/click",
+        set.add(new XRBinding(null, "/actions/global/in/key.inventory", "/user/hand/left/input/y/click",
             ActionType.BOOLEAN));
 
         set.add(new XRBinding(null, "/actions/gui/in/vivecraft.key.guiShift", "/user/hand/left/input/squeeze/value",
@@ -58,15 +61,15 @@ public record XRBinding(@Nullable VRInputActionSet actionSet, String key, String
                 ActionType.VEC1));
         set.add(new XRBinding(null, "/actions/ingame/in/key.attack", "/user/hand/right/input/trigger/value",
             ActionType.VEC1));
-        set.add(new XRBinding(null, "/actions/ingame/in/vivecraft.key.teleport", "/user/hand/left/input/trigger/value",
-            ActionType.VEC1));
+        set.add(new XRBinding(null, "/actions/ingame/in/vivecraft.key.teleport", "/user/hand/left/input/x/click",
+            ActionType.BOOLEAN));
         set.add(new XRBinding(null, "/actions/ingame/in/vivecraft.key.radialMenu", "/user/hand/right/input/b/click",
             ActionType.BOOLEAN));
         set.add(
-            new XRBinding(null, "/actions/ingame/in/key.use", "/user/hand/right/input/a/click", ActionType.BOOLEAN));
+            new XRBinding(null, "/actions/ingame/in/key.use", "/user/hand/left/input/trigger/value", ActionType.VEC1));
         set.add(new XRBinding(null, "/actions/ingame/in/vivecraft.key.teleportFallback",
-            "/user/hand/left/input/trigger/value", ActionType.VEC1));
-        set.add(new XRBinding(null, "/actions/ingame/in/key.jump", "/user/hand/left/input/thumbstick/click",
+            "/user/hand/left/input/x/click", ActionType.BOOLEAN));
+        set.add(new XRBinding(null, "/actions/ingame/in/key.jump", "/user/hand/right/input/a/click",
             ActionType.BOOLEAN));
         set.add(
             new XRBinding(null, "/actions/ingame/in/vivecraft.key.freeMoveStrafe", "/user/hand/left/input/thumbstick",
