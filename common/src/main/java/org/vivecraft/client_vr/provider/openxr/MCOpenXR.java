@@ -1394,10 +1394,11 @@ public class MCOpenXR extends MCVR<XRInputAction> {
     }
 
     /**
+     * @param threshold how far triggers and grips need to be pressed
      * @return the first button that is held down right now on the current controllers, or null if none
      */
     @Nullable
-    public String getPressedButton() {
+    public String getPressedButton(float threshold) {
         String profile = this.getActiveProfile();
         if (profile == null || this.session == null) return null;
         try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -1415,7 +1416,7 @@ public class MCOpenXR extends MCVR<XRInputAction> {
                     if (entry.getValue() == ActionType.VEC1) {
                         XrActionStateFloat state = XrActionStateFloat.calloc(stack).type$Default();
                         pressed = XR10.xrGetActionStateFloat(this.session, info, state) >= 0 &&
-                            state.isActive() && state.currentState() > 0.75F;
+                            state.isActive() && state.currentState() > threshold;
                     } else {
                         XrActionStateBoolean state = XrActionStateBoolean.calloc(stack).type$Default();
                         pressed = XR10.xrGetActionStateBoolean(this.session, info, state) >= 0 &&

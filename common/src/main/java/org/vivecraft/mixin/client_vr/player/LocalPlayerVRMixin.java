@@ -114,6 +114,10 @@ public abstract class LocalPlayerVRMixin extends LocalPlayer_PlayerVRMixin imple
             ClientDataHolderVR.getInstance().vrPlayer.doPermanentLookOverride((LocalPlayer) (Object) this,
                 ClientDataHolderVR.getInstance().vrPlayer.vrdata_world_pre);
         }
+        if (VRState.VR_RUNNING && vivecraft$isLocalPlayer(this)) {
+            // turns to the block mined by swinging, if any
+            ServerCompat.miningLook((LocalPlayer) (Object) this);
+        }
     }
 
     @ModifyVariable(method = "sendPosition", at = @At("STORE"), ordinal = 1)

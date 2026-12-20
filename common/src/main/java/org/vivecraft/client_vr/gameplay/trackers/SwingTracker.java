@@ -115,8 +115,6 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
             return false;
         } else if (this.dh.vrSettings.seated) {
             return false;
-        } else if (ServerCompat.isActive()) {
-            return false; // hits from swinging don't match the sent rotation
         } else if (this.dh.vrSettings.getVrFreeMoveMode(false) == VRSettings.FreeMove.RUN_IN_PLACE &&
             player.zza > 0.0F)
         {
@@ -287,7 +285,9 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
                 boolean canLunge = false;
                 Vector3f deviceDirection = this.tipDirHistory[i].averagePosition(0.33D).normalize();
                 // roomscale spear lunge
-                if (this.canAct[i] && isLance && this.dh.vrSettings.roomscaleSpearLunge) {
+                // with server compatible controls swinging only mines blocks, see ServerCompat
+                boolean compat = ServerCompat.isActive();
+                if (this.canAct[i] && isLance && this.dh.vrSettings.roomscaleSpearLunge && !compat) {
                     // this is on purpose not checking averageSpeed, to get the linear speed
                     Vector3f baseTravelDirection = this.baseHistory[i].netMovement(0.33D);
                     // divide by time to make it m/s
@@ -302,7 +302,7 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
                 }
 
                 // Check EntityCollisions first
-                boolean entityAct = this.canAct[i] && this.dh.vrSettings.entityCollision;
+                boolean entityAct = this.canAct[i] && this.dh.vrSettings.entityCollision && !compat;
 
                 // no hitting around corners, to not trigger anticheat
                 if (entityAct) {
@@ -391,7 +391,7 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
                     this.lastHitEntities[i] = Collections.emptyList();
                 }
 
-                if (piercingWeapon != null && this.canAct[i] && (inAnEntity || canLunge)) {
+                if (piercingWeapon != null && this.canAct[i] && (inAnEntity || canLunge) && !compat) {
                     // piercing attacks have their own logic
                     ClientNetworking.sendActiveBodyPart(BODYPARTS[i], true);
                     ClientNetworking.overrideAimDir(inAnEntity ?
@@ -516,6 +516,12 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
                 {
                     this.lastWeaponSolid[i] = true;
                     this.lastBlockHit[i] = blockHit.getLocation();
+                    if (compat) {
+                        // mine like holding left click while looking at the block, at vanilla speed
+                        ServerCompat.swingMine(blockHit);
+                        this.dh.vr.triggerHapticPulse(c, 250);
+                        continue;
+                    }
                     int totalHits = 3;
                     // roomscale door punching
                     if (this.dh.vrSettings.doorHitting && isOpenable(blockstate, blockHit.getDirection()) &&

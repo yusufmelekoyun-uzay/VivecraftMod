@@ -56,6 +56,7 @@ public class GuiBindings extends GuiListScreen {
     // capture state
     private XRInputAction capturing;
     private int phase;
+    private int releasedTicks;
     private long phaseStart;
     private String captured;
     private Component status;
@@ -164,6 +165,7 @@ public class GuiBindings extends GuiListScreen {
         if (xr == null || xr.getActiveProfile() == null) return;
         this.capturing = action;
         this.phase = 0;
+        this.releasedTicks = 0;
         this.phaseStart = System.currentTimeMillis();
         this.captured = null;
         this.status = Component.translatable("vivecraft.options.bindings.waiting",
@@ -187,15 +189,20 @@ public class GuiBindings extends GuiListScreen {
             this.stopCapture(null);
             return;
         }
-        String pressed = xr.getPressedButton();
+        // pressed fully, or touched at all, so a half pressed trigger is neither released nor a new press
+        String pressed = xr.getPressedButton(0.75F);
+        boolean anyDown = xr.getPressedButton(0.2F) != null;
         long now = System.currentTimeMillis();
         switch (this.phase) {
             case 0 -> {
-                // wait until the button that opened the capture is released
-                if (pressed == null) {
+                // wait until everything is released for a bit, the trigger that clicked the button included
+                if (anyDown) {
+                    this.releasedTicks = 0;
+                } else if (++this.releasedTicks >= 6) {
                     this.phase = 1;
                     this.phaseStart = now;
-                } else if (now - this.phaseStart > CAPTURE_TIMEOUT) {
+                }
+                if (this.phase == 0 && now - this.phaseStart > CAPTURE_TIMEOUT) {
                     this.stopCapture(Component.translatable("vivecraft.options.bindings.cancelled"));
                 }
             }
@@ -209,7 +216,7 @@ public class GuiBindings extends GuiListScreen {
             }
             case 2 -> {
                 // apply once released, so the new button doesn't trigger the action right away
-                if (pressed == null) {
+                if (!anyDown) {
                     XRInputAction action = this.capturing;
                     this.assign(xr, profile, action, this.captured);
                     MutableComponent message = Component.translatable("vivecraft.options.bindings.assigned",
@@ -223,18 +230,13 @@ public class GuiBindings extends GuiListScreen {
         }
     }
 
-    /**
-     * actions that are active at the same time can't share a button
-     */
-    private static boolean conflicts(VRInputActionSet a, VRInputActionSet b) {
-        return a == b || a == VRInputActionSet.GLOBAL || b == VRInputActionSet.GLOBAL;
-    }
 
     private void assign(MCOpenXR xr, String profile, XRInputAction action, String path) {
         setBinding(xr, profile, action, List.of(path));
         // take the button away from other actions that would fire together with this one
         for (XRInputAction other : getActions()) {
-            if (other == action || !conflicts(action.actionSet, other.actionSet)) continue;
+            // every button does one thing, so it is taken from all other actions
+            if (other == action) continue;
             List<String> paths = new ArrayList<>(other.getPaths(profile));
             if (!paths.remove(path)) continue;
             if (paths.isEmpty() && PROTECTED.contains(other.keyBinding.getName())) continue;

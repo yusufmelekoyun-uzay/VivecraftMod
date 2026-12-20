@@ -481,7 +481,15 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         return VRState.VR_RUNNING ? 0L : original;
     }
 
-    @WrapOperation(method = {"continueAttack", "startAttack"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;)V"))
+    @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
+    private void vivecraft$compatSwingMining(CallbackInfo ci) {
+        // server compatible controls: mining by swinging, at vanilla speed
+        if (VRState.VR_RUNNING && org.vivecraft.client.network.ServerCompat.continueAttack((Minecraft) (Object) this)) {
+            ci.cancel();
+        }
+    }
+
+        @WrapOperation(method = {"continueAttack", "startAttack"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;)V"))
     private void vivecraft$swingArmAttack(LocalPlayer instance, InteractionHand hand, Operation<Void> original) {
         if (VRState.VR_RUNNING) {
             ClientDataHolderVR.getInstance().swingType = VRFirstPersonArmSwing.ATTACK;
