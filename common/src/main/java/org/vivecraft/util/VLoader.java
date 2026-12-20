@@ -2,7 +2,12 @@ package org.vivecraft.util;
 
 public class VLoader {
     static {
-        System.loadLibrary("qcxr");
+        // QuestCraft 6.0.0 APKs ship these natives as libvloader.so, newer builds as libqcxr.so
+        try {
+            System.loadLibrary("vloader");
+        } catch (UnsatisfiedLinkError e) {
+            System.loadLibrary("qcxr");
+        }
     }
 
     public static native long getEGLContext();
