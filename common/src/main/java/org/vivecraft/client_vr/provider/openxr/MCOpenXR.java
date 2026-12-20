@@ -875,6 +875,15 @@ public class MCOpenXR extends MCVR<XRInputAction> {
             // Create XR instance
             PointerBuffer instancePtr = stack.callocPointer(1);
             int xrResult = XR10.xrCreateInstance(createInfo, instancePtr);
+            // QuestCraft: the launcher (Unity) releases its own XrInstance only after VLoader.setupAndroid(),
+            // and the Android loader allows one instance per process. Wait for it, up to 10 seconds.
+            for (int attempt = 0; xrResult == XR10.XR_ERROR_LIMIT_REACHED && attempt < 20; attempt++) {
+                VRSettings.LOGGER.warn("QuestCraft: launcher still holds the OpenXR instance, waiting ({})", attempt + 1);
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException ignored) {}
+                xrResult = XR10.xrCreateInstance(createInfo, instancePtr);
+            }
             if (xrResult == XR10.XR_ERROR_RUNTIME_FAILURE) {
                 throw new RuntimeException("Failed to create xrInstance, are you sure your headset is plugged in?");
             } else if (xrResult == XR10.XR_ERROR_INSTANCE_LOST) {

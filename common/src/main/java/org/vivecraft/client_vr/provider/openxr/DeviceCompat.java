@@ -259,6 +259,11 @@ public interface DeviceCompat {
         public void initOpenXRLoader(MemoryStack stack) {
             DeviceCompat.super.initOpenXRLoader(stack);
             VLoader.setupAndroid();
+            // QuestCraft: give the launcher time to shut down its own OpenXR session/instance
+            // (same as QuestCraft's 1.21 builds and kelvinalumotos' working 26.1 port)
+            try {
+                Thread.sleep(2500);
+            } catch (InterruptedException ignored) {}
             XrLoaderInitInfoAndroidKHR initInfo = XrLoaderInitInfoAndroidKHR.calloc(stack).set(
                 KHRLoaderInitAndroid.XR_TYPE_LOADER_INIT_INFO_ANDROID_KHR,
                 NULL,
