@@ -383,6 +383,9 @@ public class ClientNetworking {
 
     public static void overrideLook(Player player, Supplier<Vector3fc> viewSupplier) {
         if (SERVER_WANTS_DATA) return; // shouldn't be needed, don't tease the anti-cheat.
+        // server compatible controls: the rotation was already sent with the last movement packet,
+        // an extra rotation packet outside the tick desyncs movement simulating anti-cheats
+        if (ServerCompat.isActive()) return;
 
         Vector3fc view = viewSupplier.get();
         float pitch = (float) Math.toDegrees(Math.asin(-view.y() / view.length()));

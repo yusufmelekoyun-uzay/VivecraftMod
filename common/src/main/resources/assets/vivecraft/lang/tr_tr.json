@@ -1,0 +1,5 @@
+{
+  "vivecraft.options.SERVER_COMPAT": "Sunucu Uyumlu Kontroller",
+  "vivecraft.options.SERVER_COMPAT.tooltip": "VR kontrollerinin sunucuya normal bir oyuncu gibi veri göndermesini sağlar, böylece anticheat seni geri çekmez ve blok koymayı iptal etmez.\n  OTOMATİK: (Varsayılan) Sunucuda Vivecraft eklentisi yoksa açık.\n  AÇIK: Her zaman açık.\n  KAPALI: Hiçbir zaman, normal Vivecraft kontrolleri.\nAçıkken: joystick ile nişan aldığın yöne göre yürürsün, odada yürümek karakteri hareket ettirmez, otomatik blok çıkma olmaz, bloklar ve canlılar dokunarak ya da sallayarak değil işaretçiyle kullanılır.",
+  "vivecraft.options.servercompat.auto": "Otomatik"
+}

@@ -18,6 +18,8 @@ public class GuiSeatedOptions extends GuiVROptionsBase {
         new VROptionEntry(VRSettings.VrOptions.SEATED_FREE_MOVE, true),
         new VROptionEntry(VRSettings.VrOptions.RIGHT_CLICK_DELAY),
         new VROptionEntry(VRSettings.VrOptions.AIM_DEVICE),
+        new VROptionEntry(VRSettings.VrOptions.SERVER_COMPAT),
+        new VROptionEntry(VRSettings.VrOptions.DUMMY),
         new VROptionEntry("vivecraft.options.screen.freemove.button", (button, mousePos) -> {
             this.minecraft.gui.setScreen(new GuiFreeMoveSettings(this));
             return true;

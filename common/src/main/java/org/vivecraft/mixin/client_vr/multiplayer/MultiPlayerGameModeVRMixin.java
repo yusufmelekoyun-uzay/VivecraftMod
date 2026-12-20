@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.vivecraft.api.data.VRBodyPart;
 import org.vivecraft.client.network.ClientNetworking;
+import org.vivecraft.client.network.ServerCompat;
 import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.VRState;
 
@@ -67,7 +68,8 @@ public class MultiPlayerGameModeVRMixin {
     private ServerboundUseItemPacket vivecraft$lookOverridePacket(
         InteractionHand hand, int sequence, float yRot, float xRot, Operation<ServerboundUseItemPacket> original)
     {
-        if (VRState.VR_RUNNING) {
+        // with server compatible controls keep the rotation the server already knows
+        if (VRState.VR_RUNNING && !ServerCompat.isActive()) {
             Vector3fc dir = ClientNetworking.getActiveAimDir();
             yRot = (float) Math.toDegrees(Math.atan2(-dir.x(), dir.z()));
             xRot = (float) Math.toDegrees(Math.asin(-dir.y() / dir.length()));

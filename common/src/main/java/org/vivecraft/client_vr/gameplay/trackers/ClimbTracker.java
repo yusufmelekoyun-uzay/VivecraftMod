@@ -1,5 +1,6 @@
 package org.vivecraft.client_vr.gameplay.trackers;
 
+import org.vivecraft.client.network.ServerCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -136,6 +137,8 @@ public class ClimbTracker implements Tracker {
     public boolean isActive(LocalPlayer player) {
         if (this.dh.vrSettings.seated) {
             return false;
+        } else if (ServerCompat.isActive()) {
+            return false; // hand climbing isn't vanilla movement
         } else if (!this.dh.vrPlayer.getFreeMove() && !this.dh.vrSettings.simulateFalling) {
             return false;
         } else if (!this.dh.vrSettings.realisticClimbEnabled) {

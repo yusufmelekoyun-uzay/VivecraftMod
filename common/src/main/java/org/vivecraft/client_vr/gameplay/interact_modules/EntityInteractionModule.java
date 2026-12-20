@@ -1,5 +1,6 @@
 package org.vivecraft.client_vr.gameplay.interact_modules;
 
+import org.vivecraft.client.network.ServerCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
@@ -40,6 +41,9 @@ public class EntityInteractionModule implements InteractModule {
 
     @Override
     public boolean isActive(LocalPlayer player, InteractionHand hand, Vec3 handPosition) {
+        if (ServerCompat.isActive()) {
+            return false; // touching entities with the hand doesn't match the sent rotation
+        }
         if (this.dh.vrSettings.realisticEntityInteractEnabled) {
             Vec3 hmdPos = this.dh.vrPlayer.vrdata_world_pre.getHeadPivot();
             Vector3f handDirection = this.dh.vrPlayer.vrdata_world_pre.getHand(hand.ordinal())

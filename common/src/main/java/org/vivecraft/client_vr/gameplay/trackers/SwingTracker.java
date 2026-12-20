@@ -1,5 +1,6 @@
 package org.vivecraft.client_vr.gameplay.trackers;
 
+import org.vivecraft.client.network.ServerCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Direction;
@@ -114,6 +115,8 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
             return false;
         } else if (this.dh.vrSettings.seated) {
             return false;
+        } else if (ServerCompat.isActive()) {
+            return false; // hits from swinging don't match the sent rotation
         } else if (this.dh.vrSettings.getVrFreeMoveMode(false) == VRSettings.FreeMove.RUN_IN_PLACE &&
             player.zza > 0.0F)
         {

@@ -1,5 +1,6 @@
 package org.vivecraft.mixin.client_vr;
 
+import org.vivecraft.client.network.ServerCompat;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
@@ -53,7 +54,9 @@ public class KeyboardInputVRMixin extends ClientInput {
         if (!VRState.VR_RUNNING) return;
 
         // we only need to set it when using analog input
+        // server compatible controls: digital WASD input, like a vanilla client sends it
         if (MCVR.get().isMovement && ClientDataHolderVR.getInstance().vrSettings.analogMovement &&
+            !ServerCompat.isActive() &&
             !(CreateHelper.isLoaded() && CreateHelper.blocksMovement()))
         {
             this.moveVector = new Vec2(-MCVR.get().movement.x, MCVR.get().movement.y);

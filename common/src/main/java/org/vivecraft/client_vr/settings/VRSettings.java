@@ -144,6 +144,12 @@ public class VRSettings {
         AUTO // only for flying
     }
 
+    public enum ServerCompat implements OptionEnum<ServerCompat> {
+        AUTO, // on, when the server has no Vivecraft plugin
+        ON,
+        OFF
+    }
+
     public enum RealisticJump implements OptionEnum<RealisticJump> {
         OFF,
         ON,
@@ -395,6 +401,8 @@ public class VRSettings {
     public float crawlThreshold = 0.82f;
     @SettingField(VrOptions.REALISTIC_JUMP)
     public RealisticJump realisticJumpEnabled = RealisticJump.AUTO;
+    @SettingField(VrOptions.SERVER_COMPAT)
+    public ServerCompat serverCompat = ServerCompat.AUTO;
     @SettingField(VrOptions.REALISTIC_SNEAK)
     public boolean realisticSneakEnabled = true;
     @SettingField(VrOptions.REALISTIC_CLIMB)
@@ -2297,6 +2305,7 @@ public class VRSettings {
         MIXED_REALITY_RENDER_CAMERA_MODEL(LangHelper.YES_KEY, LangHelper.NO_KEY), // Show Camera Model
         // END JRBUDDA
         REALISTIC_JUMP(OptionType.OTHER), // Roomscale Jumping
+        SERVER_COMPAT(OptionType.OTHER), // Server compatible (anti-cheat friendly) controls
         REALISTIC_SNEAK(OptionType.BOOLEAN), // Roomscale Sneaking
         PHYSICAL_GUI(OptionType.BOOLEAN) { // Physical GUIs
 

@@ -16,7 +16,7 @@ public class GuiStandingSettings extends GuiVROptionsBase {
         new VROptionEntry(VRSettings.VrOptions.WORLD_ROTATION_X_SENSITIVITY),
         new VROptionEntry(VRSettings.VrOptions.ALLOW_STANDING_ORIGIN_OFFSET),
         new VROptionEntry(VRSettings.VrOptions.FORCE_STANDING_FREE_MOVE, true),
-        new VROptionEntry(VRSettings.VrOptions.DUMMY, true),
+        new VROptionEntry(VRSettings.VrOptions.SERVER_COMPAT, true),
         new VROptionEntry("vivecraft.options.screen.teleport.button", (button, mousePos) -> {
             this.minecraft.gui.setScreen(new GuiTeleportSettings(this));
             return true;

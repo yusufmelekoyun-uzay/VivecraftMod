@@ -29,6 +29,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.vivecraft.client.network.ClientNetworking;
+import org.vivecraft.client.network.ServerCompat;
 import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.VRState;
 import org.vivecraft.client_vr.extensions.PlayerExtension;
@@ -98,6 +99,18 @@ public abstract class LocalPlayerVRMixin extends LocalPlayer_PlayerVRMixin imple
     private void vivecraft$postTick(CallbackInfo ci) {
         if (VRState.VR_RUNNING && vivecraft$isLocalPlayer(this)) {
             ClientNetworking.overridePose((LocalPlayer) (Object) this);
+            // with server compatible controls the look is set at the start of the tick instead,
+            // so movement and the sent rotation use the same value, like vanilla
+            if (!ServerCompat.isActive()) {
+                ClientDataHolderVR.getInstance().vrPlayer.doPermanentLookOverride((LocalPlayer) (Object) this,
+                    ClientDataHolderVR.getInstance().vrPlayer.vrdata_world_pre);
+            }
+        }
+    }
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void vivecraft$compatPreTick(CallbackInfo ci) {
+        if (VRState.VR_RUNNING && vivecraft$isLocalPlayer(this) && ServerCompat.isActive()) {
             ClientDataHolderVR.getInstance().vrPlayer.doPermanentLookOverride((LocalPlayer) (Object) this,
                 ClientDataHolderVR.getInstance().vrPlayer.vrdata_world_pre);
         }
@@ -123,7 +136,9 @@ public abstract class LocalPlayerVRMixin extends LocalPlayer_PlayerVRMixin imple
     private void vivecraft$noAutoJump(CallbackInfo ci) {
         // clear teleport here, after all the packets would be sent
         this.vivecraft$teleported = false;
-        if (VRState.VR_RUNNING && ClientDataHolderVR.getInstance().vrSettings.walkUpBlocks) {
+        if (VRState.VR_RUNNING && ClientDataHolderVR.getInstance().vrSettings.walkUpBlocks &&
+            !ServerCompat.isActive())
+        {
             this.minecraft.options.autoJump().set(false);
         }
     }
@@ -148,6 +163,31 @@ public abstract class LocalPlayerVRMixin extends LocalPlayer_PlayerVRMixin imple
         }
         // stuckSpeedMultiplier gets zeroed in the super call.
         this.vivecraft$moveMulIn = this.stuckSpeedMultiplier;
+
+        if (ServerCompat.isActive()) {
+            // server compatible controls: plain vanilla movement, no step-up modifier,
+            // the room just follows the player
+            AttributeInstance attribute = this.getAttribute(Attributes.STEP_HEIGHT);
+            if (attribute != null && attribute.hasModifier(ViveModifiers.WALK_UP_BLOCKS)) {
+                attribute.removeModifier(ViveModifiers.WALK_UP_BLOCKS);
+            }
+            Vec3 roomOrigin = VRPlayer.get().roomOrigin;
+            double xOffset = roomOrigin.x - this.getX();
+            double zOffset = roomOrigin.z - this.getZ();
+            double oldX = this.getX();
+            double oldZ = this.getZ();
+            super.move(type, pos);
+            if (!this.isPassenger() && pos.length() != 0) {
+                this.updateAutoJump((float) (this.getX() - oldX), (float) (this.getZ() - oldZ));
+                VRPlayer.get().setRoomOrigin(
+                    this.getX() + xOffset,
+                    this.getY() + this.vivecraft$getRoomYOffsetFromPose(),
+                    this.getZ() + zOffset,
+                    false);
+            }
+            ci.cancel();
+            return;
+        }
 
         if (pos.length() == 0 || this.isPassenger()) {
             super.move(type, pos);
@@ -338,7 +378,8 @@ public abstract class LocalPlayerVRMixin extends LocalPlayer_PlayerVRMixin imple
      */
     @Override
     protected Vec3 vivecraft$controllerMovement(Vec3 relative, float amount, float facing, Operation<Vec3> original) {
-        if (!VRState.VR_RUNNING || !vivecraft$isLocalPlayer(this)) {
+        if (!VRState.VR_RUNNING || !vivecraft$isLocalPlayer(this) || ServerCompat.isActive()) {
+            // server compatible controls: vanilla input relative to the sent rotation
             return original.call(relative, amount, facing);
         } else {
             return this.vivecraft$dataholder.vrPlayer.freemoveDirection((LocalPlayer) (Object) this, relative, amount);
@@ -351,7 +392,7 @@ public abstract class LocalPlayerVRMixin extends LocalPlayer_PlayerVRMixin imple
     @Override
     protected void vivecraft$afterMoveRelative(CallbackInfo ci, Vec3 movement) {
         // do drag after setting the delta movement
-        if (VRState.VR_RUNNING && vivecraft$isLocalPlayer(this)) {
+        if (VRState.VR_RUNNING && vivecraft$isLocalPlayer(this) && !ServerCompat.isActive()) {
             this.vivecraft$dataholder.vrPlayer.applyDrag((LocalPlayer) (Object) this, movement);
         }
     }

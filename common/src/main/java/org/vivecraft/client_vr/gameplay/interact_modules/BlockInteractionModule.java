@@ -1,5 +1,6 @@
 package org.vivecraft.client_vr.gameplay.interact_modules;
 
+import org.vivecraft.client.network.ServerCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -57,6 +58,9 @@ public class BlockInteractionModule implements InteractModule {
 
     @Override
     public boolean isActive(LocalPlayer player, InteractionHand hand, Vec3 handPosition) {
+        if (ServerCompat.isActive()) {
+            return false; // touching blocks with the hand doesn't match the sent rotation
+        }
         if (this.rightClickable == null) {
             // compile a list of blocks that explicitly declare OnBlockActivated (right click)
             this.rightClickable = new HashSet<>();

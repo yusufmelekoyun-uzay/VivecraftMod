@@ -1,5 +1,6 @@
 package org.vivecraft.client_vr.gameplay;
 
+import org.vivecraft.client.network.ServerCompat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
@@ -414,7 +415,10 @@ public class VRPlayer {
             this.lookAtPos = null;
         }
 
-        this.doPlayerMoveInRoom(player);
+        // server compatible controls: walking around the room doesn't move the player on the server
+        if (!ServerCompat.isActive()) {
+            this.doPlayerMoveInRoom(player);
+        }
         for (Tracker tracker : this.dh.getTrackers()) {
             if (tracker.processType() == Tracker.ProcessType.PER_TICK) {
                 tracker.idleProcess(player);
