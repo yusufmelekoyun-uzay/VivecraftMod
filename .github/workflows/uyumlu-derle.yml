@@ -27,6 +27,8 @@ jobs:
       - name: Build Fabric jar
         run: |
           chmod +x gradlew
+          # only Fabric is needed for QuestCraft
+          printf 'project.build.excludeForge=true\nproject.build.excludeNeoforge=true\n' > local.properties
           for attempt in 1 2 3; do
             ./gradlew :fabric:build --stacktrace && exit 0
             echo "Build failed (attempt $attempt), retrying"
