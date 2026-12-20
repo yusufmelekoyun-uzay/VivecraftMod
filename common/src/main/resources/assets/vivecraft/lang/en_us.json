@@ -288,7 +288,7 @@
   "vivecraft.options.SERVER_COMPAT": "Server Compatible Controls",
   "vivecraft.options.SERVER_COMPAT.tooltip": "Makes VR controls send what a regular player would send, so anti-cheats don't rubberband you or cancel block placing.\n  AUTO: (Default) On when the server doesn't have the Vivecraft plugin.\n  ON: Always on.\n  OFF: Never, uses normal Vivecraft controls.\nWhen on: you walk with the joystick relative to where you aim, walking around the room doesn't move you, no step-up, and blocks/entities are used with the pointer, not by touching or swinging.",
   "vivecraft.options.servercompat.auto": "Auto",
-  "vivecraft.options.REALISTIC_SNEAK.tooltip": "If turned on, once you duck in real life your player will also sneak.",
+  "vivecraft.options.REALISTIC_SNEAK.tooltip": "If turned on, once you duck in real life your player will also sneak.\nTurn it off when playing seated, then sneak with the sneak button (right thumbstick click on Quest).",
   "vivecraft.options.PHYSICAL_GUI.tooltip": "If turned on, GUIs will be replaced with 3d interactable models.\nIf Backpack tracking is enabled, reaching on your back will bring out your inventory bag.",
   "vivecraft.options.REALISTIC_CLIMB.tooltip": "If turned on, allow climbing ladders and vines by touching them. Also enables Climb Claws.",
   "vivecraft.options.REALISTIC_CLIMB_AUTOGRAB.tooltip": "If turned on, reaching for a ladder or a wall vine will snap you to it and not need any button presses.\nIf turned off, climbing requires to use the keybind, which also allows to climb up hanging vines.",

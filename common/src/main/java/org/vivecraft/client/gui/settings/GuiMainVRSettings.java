@@ -34,6 +34,12 @@ public class GuiMainVRSettings extends GuiVROptionsBase {
             "vivecraft.options.screen.playermodel.button")
     };
     private final VROptionLayout[] vrStandingOptions = new VROptionLayout[]{
+        // QuestCraft: on the main screen, so playing seated (sneak by button) and server compatible controls are
+        // easy to find
+        new VROptionLayout(VRSettings.VrOptions.REALISTIC_SNEAK, VROptionLayout.Position.POS_LEFT, 3.0F, true,
+            null),
+        new VROptionLayout(VRSettings.VrOptions.SERVER_COMPAT, VROptionLayout.Position.POS_RIGHT, 3.0F, true,
+            null),
         new VROptionLayout(GuiStandingSettings.class, VROptionLayout.Position.POS_LEFT, 4.0F, true,
             "vivecraft.options.screen.standing.button"),
         new VROptionLayout(GuiRoomscaleSettings.class, VROptionLayout.Position.POS_RIGHT, 4.0F, true,
