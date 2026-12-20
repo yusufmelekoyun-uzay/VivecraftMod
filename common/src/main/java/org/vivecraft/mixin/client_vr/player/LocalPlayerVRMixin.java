@@ -183,11 +183,21 @@ public abstract class LocalPlayerVRMixin extends LocalPlayer_PlayerVRMixin imple
             super.move(type, pos);
             if (!this.isPassenger() && pos.length() != 0) {
                 this.updateAutoJump((float) (this.getX() - oldX), (float) (this.getZ() - oldZ));
-                VRPlayer.get().setRoomOrigin(
-                    this.getX() + xOffset,
-                    this.getY() + this.vivecraft$getRoomYOffsetFromPose(),
-                    this.getZ() + zOffset,
-                    false);
+                if (ServerCompat.isRoomWalking()) {
+                    // walking to the headset: the room stays, only the height follows
+                    VRPlayer.get().setRoomOrigin(
+                        roomOrigin.x,
+                        this.getY() + this.vivecraft$getRoomYOffsetFromPose(),
+                        roomOrigin.z,
+                        false);
+                    ServerCompat.limitRoomOffset((LocalPlayer) (Object) this);
+                } else {
+                    VRPlayer.get().setRoomOrigin(
+                        this.getX() + xOffset,
+                        this.getY() + this.vivecraft$getRoomYOffsetFromPose(),
+                        this.getZ() + zOffset,
+                        false);
+                }
             }
             ci.cancel();
             return;

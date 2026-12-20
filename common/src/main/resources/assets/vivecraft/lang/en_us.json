@@ -984,8 +984,8 @@
   "tag.block.vivecraft.music_blocks": "Vivecraft Music Block",
   "vivecraft.options.screen.bindings": "Controller Bindings",
   "vivecraft.options.screen.bindings.button": "Controller Bindings...",
-  "vivecraft.options.bindings.help": "Click an action, then press the button you want for it",
-  "vivecraft.options.bindings.tooltip": "Click, release, then press the controller button this action should use.\nEvery button does one thing: it is removed from all other actions.",
+  "vivecraft.options.bindings.help": "Point at an action and press the button you want for it",
+  "vivecraft.options.bindings.tooltip": "Point at this row and press the controller button this action should use.\nEvery button does one thing: it is removed from all other actions.",
   "vivecraft.options.bindings.press": "Press a button",
   "vivecraft.options.bindings.waiting": "Press the button for '%s' (8 seconds)",
   "vivecraft.options.bindings.cancelled": "No button pressed, nothing changed",
@@ -1005,5 +1005,8 @@
   "vivecraft.xrinput.left.squeeze.value": "Left Grip",
   "vivecraft.xrinput.right.squeeze.value": "Right Grip",
   "vivecraft.xrinput.left.thumbstick.click": "Left Stick Click",
-  "vivecraft.xrinput.right.thumbstick.click": "Right Stick Click"
+  "vivecraft.xrinput.right.thumbstick.click": "Right Stick Click",
+  "vivecraft.options.bindings.lastpressed": "Last button seen: %s   |   Live change: %s",
+  "vivecraft.options.COMPAT_ROOM_WALK": "Room Walking (Server)",
+  "vivecraft.options.COMPAT_ROOM_WALK.tooltip": "With Server Compatible Controls: walking around in your room makes your character walk there too, like pressing the movement keys, so anti-cheats accept it.\nThe character walks at normal speed and stops at walls."
 }

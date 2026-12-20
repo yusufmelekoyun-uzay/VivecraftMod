@@ -1298,6 +1298,17 @@ public class MCOpenXR extends MCVR<XRInputAction> {
         return path.endsWith("/click") || path.endsWith("/trigger/value") || path.endsWith("/squeeze/value");
     }
 
+    private List<Suggestion> allSetsFor(String path) {
+        List<Suggestion> list = new ArrayList<>();
+        for (VRInputActionSet set : VRInputActionSet.values()) {
+            Long handle = this.mappedBindings.get(new ActionBind(set, path));
+            if (handle != null && handle != 0L) {
+                list.add(new Suggestion(handle, set, path));
+            }
+        }
+        return list;
+    }
+
     private int suggestBindings(String headset, List<Suggestion> suggestions) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             // no duplicate action/input pairs
@@ -1476,25 +1487,40 @@ public class MCOpenXR extends MCVR<XRInputAction> {
 
                 // QuestCraft: suggest every button for every action set, so bindings can be changed in game
                 // (OpenXR bindings are fixed after xrAttachSessionActionSets)
+                List<String> buttonPaths = mapping.keySet().stream().filter(MCOpenXR::isButtonPath).sorted().toList();
                 List<Suggestion> full = new ArrayList<>(basic);
-                for (VRInputActionSet set : VRInputActionSet.values()) {
-                    for (String path : mapping.keySet()) {
-                        if (!isButtonPath(path)) continue;
-                        Long handle = this.mappedBindings.get(new ActionBind(set, path));
-                        if (handle != null && handle != 0L) {
-                            full.add(new Suggestion(handle, set, path));
-                        }
-                    }
+                for (String path : buttonPaths) {
+                    full.addAll(this.allSetsFor(path));
                 }
 
                 error = this.suggestBindings(headset, full);
                 if (error >= 0) {
                     this.rebindableProfiles.add(headset);
+                    VRSettings.LOGGER.info("Vivecraft: all {} buttons of {} can be rebound", buttonPaths.size(),
+                        headset);
                 } else {
-                    VRSettings.LOGGER.warn("Suggesting all inputs for {} failed ({}), using defaults only", headset,
-                        error);
-                    error = this.suggestBindings(headset, basic);
-                    logError(error, "xrSuggestInteractionProfileBindings", headset);
+                    logError(error, "xrSuggestInteractionProfileBindings(all buttons)", headset);
+                    // add the buttons one by one, to keep every one the runtime accepts
+                    List<Suggestion> good = new ArrayList<>(basic);
+                    boolean all = true;
+                    for (String path : buttonPaths) {
+                        List<Suggestion> test = new ArrayList<>(good);
+                        test.addAll(this.allSetsFor(path));
+                        int result = this.suggestBindings(headset, test);
+                        if (result >= 0) {
+                            good = test;
+                        } else {
+                            all = false;
+                            logError(result, "xrSuggestInteractionProfileBindings(button)", headset, path);
+                        }
+                    }
+                    error = this.suggestBindings(headset, good);
+                    if (error >= 0) {
+                        if (all) this.rebindableProfiles.add(headset);
+                    } else {
+                        error = this.suggestBindings(headset, basic);
+                        logError(error, "xrSuggestInteractionProfileBindings", headset);
+                    }
                 }
             }
 

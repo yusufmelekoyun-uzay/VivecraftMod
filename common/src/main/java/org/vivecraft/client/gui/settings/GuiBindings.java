@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * QuestCraft: VR controller bindings. Click an action, then press the controller button it should use.
+ * QuestCraft: VR controller bindings. Point at an action and press the controller button it should use.
  */
 public class GuiBindings extends GuiListScreen {
 
@@ -49,16 +49,14 @@ public class GuiBindings extends GuiListScreen {
     private static final Set<String> PROTECTED = Set.of("vivecraft.key.ingameMenuButton",
         "vivecraft.key.guiLeftClick");
 
-    private static final long CAPTURE_TIMEOUT = 8000L;
-
     private final Map<String, Button> buttons = new HashMap<>();
+    private final Map<SettingsList.BaseEntry, XRInputAction> entryActions = new HashMap<>();
 
-    // capture state
-    private XRInputAction capturing;
-    private int phase;
-    private int releasedTicks;
-    private long phaseStart;
-    private String captured;
+    // a button pressed while pointing at an action, assigned once it is released
+    private XRInputAction pending;
+    private String pendingPath;
+    private boolean wasDown = true;
+    private String lastPressed;
     private Component status;
 
     public GuiBindings(Screen lastScreen) {
@@ -85,6 +83,7 @@ public class GuiBindings extends GuiListScreen {
     protected List<SettingsList.BaseEntry> getEntries() {
         List<SettingsList.BaseEntry> list = new LinkedList<>();
         this.buttons.clear();
+        this.entryActions.clear();
         MCOpenXR xr = xr();
         String profile = xr == null ? null : xr.getActiveProfile();
         if (profile == null) {
@@ -100,12 +99,16 @@ public class GuiBindings extends GuiListScreen {
         for (var group : groups.entrySet()) {
             list.add(new SettingsList.CategoryEntry(Component.translatable(group.getKey().localizedName)));
             for (XRInputAction action : group.getValue()) {
-                Button button = Button.builder(Component.empty(), b -> this.startCapture(action))
+                // the button only shows the binding, assigning is done by pointing at the row and pressing
+                Button button = Button.builder(Component.empty(), b -> {})
                     .size(SettingsList.WidgetEntry.VALUE_BUTTON_WIDTH, 20)
                     .build();
                 this.buttons.put(action.name, button);
-                list.add(new SettingsList.WidgetEntry(Component.translatable(action.keyBinding.getName()), button,
-                    () -> Component.translatable("vivecraft.options.bindings.tooltip").getString()));
+                SettingsList.WidgetEntry entry = new SettingsList.WidgetEntry(
+                    Component.translatable(action.keyBinding.getName()), button,
+                    () -> Component.translatable("vivecraft.options.bindings.tooltip").getString());
+                this.entryActions.put(entry, action);
+                list.add(entry);
             }
         }
         this.updateLabels();
@@ -129,9 +132,8 @@ public class GuiBindings extends GuiListScreen {
         for (XRInputAction action : getActions()) {
             Button button = this.buttons.get(action.name);
             if (button == null) continue;
-            if (action == this.capturing) {
-                button.setMessage(Component.literal("> ").append(
-                        Component.translatable("vivecraft.options.bindings.press")).append(" <")
+            if (action == this.pending) {
+                button.setMessage(Component.literal("> ").append(pathName(this.pendingPath)).append(" <")
                     .withStyle(ChatFormatting.YELLOW));
             } else {
                 button.setMessage(pathsName(action.getPaths(profile)));
@@ -160,82 +162,59 @@ public class GuiBindings extends GuiListScreen {
         return Component.translatableWithFallback(key, rest);
     }
 
-    private void startCapture(XRInputAction action) {
-        MCOpenXR xr = xr();
-        if (xr == null || xr.getActiveProfile() == null) return;
-        this.capturing = action;
-        this.phase = 0;
-        this.releasedTicks = 0;
-        this.phaseStart = System.currentTimeMillis();
-        this.captured = null;
-        this.status = Component.translatable("vivecraft.options.bindings.waiting",
-            Component.translatable(action.keyBinding.getName())).withStyle(ChatFormatting.YELLOW);
-        this.updateLabels();
-    }
-
-    private void stopCapture(Component status) {
-        this.capturing = null;
-        this.status = status;
-        this.updateLabels();
+    /**
+     * @return the action of the row the pointer is on, or null
+     */
+    private XRInputAction hoveredAction() {
+        if (this.list == null) return null;
+        SettingsList.BaseEntry hovered = this.list.getHovered();
+        return hovered == null ? null : this.entryActions.get(hovered);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (this.capturing == null) return;
         MCOpenXR xr = xr();
         String profile = xr == null ? null : xr.getActiveProfile();
-        if (profile == null) {
-            this.stopCapture(null);
-            return;
-        }
+        if (profile == null) return;
         // pressed fully, or touched at all, so a half pressed trigger is neither released nor a new press
         String pressed = xr.getPressedButton(0.75F);
-        boolean anyDown = xr.getPressedButton(0.2F) != null;
-        long now = System.currentTimeMillis();
-        switch (this.phase) {
-            case 0 -> {
-                // wait until everything is released for a bit, the trigger that clicked the button included
-                if (anyDown) {
-                    this.releasedTicks = 0;
-                } else if (++this.releasedTicks >= 6) {
-                    this.phase = 1;
-                    this.phaseStart = now;
+        boolean anyDown = pressed != null || xr.getPressedButton(0.2F) != null;
+        if (pressed != null) {
+            this.lastPressed = pressed;
+        }
+
+        if (this.pending != null) {
+            // apply once released, so the new button doesn't trigger anything right away
+            if (!anyDown) {
+                XRInputAction action = this.pending;
+                String path = this.pendingPath;
+                this.pending = null;
+                this.assign(xr, profile, action, path);
+                MutableComponent message = Component.translatable("vivecraft.options.bindings.assigned",
+                    Component.translatable(action.keyBinding.getName()), pathName(path));
+                if (!xr.canRebindLive(profile)) {
+                    message.append(" ").append(Component.translatable("vivecraft.options.bindings.restart"));
                 }
-                if (this.phase == 0 && now - this.phaseStart > CAPTURE_TIMEOUT) {
-                    this.stopCapture(Component.translatable("vivecraft.options.bindings.cancelled"));
-                }
+                this.status = message.withStyle(ChatFormatting.GREEN);
+                this.updateLabels();
             }
-            case 1 -> {
-                if (pressed != null) {
-                    this.captured = pressed;
-                    this.phase = 2;
-                } else if (now - this.phaseStart > CAPTURE_TIMEOUT) {
-                    this.stopCapture(Component.translatable("vivecraft.options.bindings.cancelled"));
-                }
-            }
-            case 2 -> {
-                // apply once released, so the new button doesn't trigger the action right away
-                if (!anyDown) {
-                    XRInputAction action = this.capturing;
-                    this.assign(xr, profile, action, this.captured);
-                    MutableComponent message = Component.translatable("vivecraft.options.bindings.assigned",
-                        Component.translatable(action.keyBinding.getName()), pathName(this.captured));
-                    if (!xr.canRebindLive(profile)) {
-                        message.append(" ").append(Component.translatable("vivecraft.options.bindings.restart"));
-                    }
-                    this.stopCapture(message.withStyle(ChatFormatting.GREEN));
-                }
+        } else if (pressed != null && !this.wasDown) {
+            // a new press while pointing at an action assigns that button to it
+            XRInputAction action = this.hoveredAction();
+            if (action != null) {
+                this.pending = action;
+                this.pendingPath = pressed;
+                this.updateLabels();
             }
         }
+        this.wasDown = anyDown;
     }
-
 
     private void assign(MCOpenXR xr, String profile, XRInputAction action, String path) {
         setBinding(xr, profile, action, List.of(path));
-        // take the button away from other actions that would fire together with this one
+        // every button does one thing, so it is taken from all other actions
         for (XRInputAction other : getActions()) {
-            // every button does one thing, so it is taken from all other actions
             if (other == action) continue;
             List<String> paths = new ArrayList<>(other.getPaths(profile));
             if (!paths.remove(path)) continue;
@@ -256,7 +235,7 @@ public class GuiBindings extends GuiListScreen {
     }
 
     private void resetAll() {
-        if (this.capturing != null) return;
+        if (this.pending != null) return;
         MCOpenXR xr = xr();
         String profile = xr == null ? null : xr.getActiveProfile();
         if (profile == null) return;
@@ -275,27 +254,27 @@ public class GuiBindings extends GuiListScreen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent mouseEvent, boolean doubleClick) {
-        // while waiting for a button, clicks must not press other buttons
-        if (this.capturing != null) return true;
+        // on an action row every button assigns, so it must not click anything
+        if (this.hoveredAction() != null || this.pending != null) return true;
         return super.mouseClicked(mouseEvent, doubleClick);
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent mouseEvent) {
-        if (this.capturing != null) return true;
+        if (this.hoveredAction() != null || this.pending != null) return true;
         return super.mouseReleased(mouseEvent);
     }
 
     @Override
     public boolean keyPressed(KeyEvent keyEvent) {
-        // the menu button sends ESC, it can be the button that gets assigned
-        if (this.capturing != null) return true;
+        // the menu button sends ESC, on an action row it gets assigned instead of closing the screen
+        if (this.hoveredAction() != null || this.pending != null) return true;
         return super.keyPressed(keyEvent);
     }
 
     @Override
     public void onClose() {
-        if (this.capturing != null) return;
+        if (this.pending != null) return;
         super.onClose();
     }
 
@@ -305,5 +284,16 @@ public class GuiBindings extends GuiListScreen {
         Component line = this.status != null ? this.status :
             Component.translatable("vivecraft.options.bindings.help").withStyle(ChatFormatting.GRAY);
         graphics.centeredText(this.font, line, this.width / 2, 20, 0xFFFFFFFF);
+        // shows the last detected button, to check that every button is seen
+        MCOpenXR xr = xr();
+        String profile = xr == null ? null : xr.getActiveProfile();
+        if (profile != null) {
+            Component info = Component.translatable("vivecraft.options.bindings.lastpressed",
+                    this.lastPressed == null ? Component.literal("-") : pathName(this.lastPressed),
+                    Component.translatable(xr.canRebindLive(profile) ? "vivecraft.options.yes" :
+                        "vivecraft.options.no"))
+                .withStyle(ChatFormatting.GRAY);
+            graphics.centeredText(this.font, info, this.width / 2, this.height - 38, 0xFFFFFFFF);
+        }
     }
 }

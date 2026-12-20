@@ -403,6 +403,8 @@ public class VRSettings {
     public RealisticJump realisticJumpEnabled = RealisticJump.AUTO;
     @SettingField(VrOptions.SERVER_COMPAT)
     public ServerCompat serverCompat = ServerCompat.AUTO;
+    @SettingField(VrOptions.COMPAT_ROOM_WALK)
+    public boolean compatRoomWalk = true;
     @SettingField(VrOptions.REALISTIC_SNEAK)
     public boolean realisticSneakEnabled = true;
     @SettingField(VrOptions.REALISTIC_CLIMB)
@@ -2306,6 +2308,7 @@ public class VRSettings {
         // END JRBUDDA
         REALISTIC_JUMP(OptionType.OTHER), // Roomscale Jumping
         SERVER_COMPAT(OptionType.OTHER), // Server compatible (anti-cheat friendly) controls
+        COMPAT_ROOM_WALK(OptionType.BOOLEAN), // walking in the room walks the player with server compatible controls
         REALISTIC_SNEAK(OptionType.BOOLEAN), // Roomscale Sneaking
         PHYSICAL_GUI(OptionType.BOOLEAN) { // Physical GUIs
 

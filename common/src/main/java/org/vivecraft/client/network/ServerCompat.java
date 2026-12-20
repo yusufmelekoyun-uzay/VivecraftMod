@@ -24,7 +24,8 @@ import org.vivecraft.client_vr.settings.VRSettings;
  * <ul>
  *     <li>the rotation is set at the start of the tick and sent with the regular movement packet only</li>
  *     <li>movement uses vanilla input relative to that rotation</li>
- *     <li>no roomscale position changes, no step-up, no hand based entity hitting, block touching or climbing</li>
+ *     <li>walking in the room presses the movement keys towards the headset instead of moving the player there</li>
+ *     <li>no step-up, no hand based entity hitting, block touching or climbing</li>
  *     <li>swinging at a block mines it like holding left click while looking at it: the rotation turns to the
  *     block first, then it is mined at vanilla speed, one dig per tick, with the arm swing</li>
  * </ul>
@@ -138,5 +139,78 @@ public class ServerCompat {
             mc.player.swing(InteractionHand.MAIN_HAND);
         }
         return true;
+    }
+
+    // roomscale walking
+    private static boolean roomWalking;
+    private static boolean roomWalkMoving;
+
+    /**
+     * @return if this tick's movement keys come from walking in the room
+     */
+    public static boolean isRoomWalking() {
+        return roomWalking && isActive();
+    }
+
+    public static void cancelRoomWalk() {
+        roomWalking = false;
+        roomWalkMoving = false;
+    }
+
+    /**
+     * Walking around the room: instead of moving the player to the headset directly (which anti-cheats see as
+     * impossible movement), the movement keys are pressed in the direction of the headset, so the player walks
+     * there like a vanilla player, with collisions and normal speed.
+     *
+     * @return pressed movement keys {forward, backward, left, right}, or null if not walking
+     */
+    public static boolean[] roomWalkInput(LocalPlayer player) {
+        roomWalking = false;
+        ClientDataHolderVR dh = ClientDataHolderVR.getInstance();
+        if (!isActive() || !dh.vrSettings.compatRoomWalk || dh.vrSettings.seated || player.isPassenger() ||
+            dh.vrPlayer == null || dh.vrPlayer.vrdata_world_pre == null)
+        {
+            roomWalkMoving = false;
+            return null;
+        }
+        Vec3 hmd = dh.vrPlayer.vrdata_world_pre.hmd.getPosition();
+        double dx = hmd.x - player.getX();
+        double dz = hmd.z - player.getZ();
+        double dist = Math.sqrt(dx * dx + dz * dz);
+        double speed = player.getDeltaMovement().horizontalDistance();
+        if (roomWalkMoving) {
+            // stop early enough that the slide after letting go doesn't overshoot
+            if (dist < 0.08 + 1.2 * speed) {
+                roomWalkMoving = false;
+            }
+        } else if (dist > 0.3) {
+            roomWalkMoving = true;
+        }
+        if (!roomWalkMoving || dist < 1.0E-4) {
+            return null;
+        }
+        double yaw = Math.toRadians(player.getYRot());
+        double forward = (-dx * Math.sin(yaw) + dz * Math.cos(yaw)) / dist;
+        double left = (dx * Math.cos(yaw) + dz * Math.sin(yaw)) / dist;
+        roomWalking = true;
+        return new boolean[]{forward > 0.38, forward < -0.38, left > 0.38, left < -0.38};
+    }
+
+    /**
+     * when walking is blocked (walls), moves the room so the headset doesn't get too far from the player
+     */
+    public static void limitRoomOffset(LocalPlayer player) {
+        ClientDataHolderVR dh = ClientDataHolderVR.getInstance();
+        if (dh.vrPlayer == null || dh.vrPlayer.vrdata_world_pre == null) return;
+        Vec3 hmd = dh.vrPlayer.vrdata_world_pre.hmd.getPosition();
+        double dx = hmd.x - player.getX();
+        double dz = hmd.z - player.getZ();
+        double dist = Math.sqrt(dx * dx + dz * dz);
+        double maxDist = 1.0;
+        if (dist > maxDist) {
+            double scale = (dist - maxDist) / dist;
+            Vec3 origin = dh.vrPlayer.roomOrigin;
+            dh.vrPlayer.setRoomOrigin(origin.x - dx * scale, origin.y, origin.z - dz * scale, false);
+        }
     }
 }

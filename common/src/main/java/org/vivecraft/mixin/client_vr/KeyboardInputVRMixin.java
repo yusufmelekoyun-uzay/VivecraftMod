@@ -45,6 +45,22 @@ public class KeyboardInputVRMixin extends ClientInput {
 
             shift = Minecraft.getInstance().gui.screen() == null &&
                 (dataHolder.sneakTracker.sneakCounter > 0 || dataHolder.sneakTracker.sneakOverride || shift);
+
+            // server compatible controls: walking in the room presses the movement keys towards the headset
+            boolean[] roomWalk = null;
+            if (!forward && !backward && !left && !right && !climbing.get() &&
+                Minecraft.getInstance().gui.screen() == null && Minecraft.getInstance().player != null)
+            {
+                roomWalk = ServerCompat.roomWalkInput(Minecraft.getInstance().player);
+            } else {
+                ServerCompat.cancelRoomWalk();
+            }
+            if (roomWalk != null) {
+                forward = roomWalk[0];
+                backward = roomWalk[1];
+                left = roomWalk[2];
+                right = roomWalk[3];
+            }
         }
         return original.call(forward, backward, left, right, jump, shift, sprint);
     }

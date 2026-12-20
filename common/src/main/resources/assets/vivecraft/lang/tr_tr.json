@@ -863,8 +863,8 @@
   "vivecraft.serverSettings.debug.debugParticlesHead": "Kafa Yönü Parçacıkları",
   "vivecraft.options.screen.bindings": "Kontrolcü Tuşları",
   "vivecraft.options.screen.bindings.button": "Kontrolcü Tuşları...",
-  "vivecraft.options.bindings.help": "Bir eyleme tıkla, sonra o eylem için istediğin tuşa bas",
-  "vivecraft.options.bindings.tooltip": "Tıkla, bırak, sonra bu eylem için kullanmak istediğin kontrolcü tuşuna bas.\nHer tuş tek bir iş yapar: o tuş diğer eylemlerden kaldırılır.",
+  "vivecraft.options.bindings.help": "İmleci bir eylemin üstüne getir ve o eylem için istediğin tuşa bas",
+  "vivecraft.options.bindings.tooltip": "İmleç bu satırın üstündeyken bu eylem için istediğin kontrolcü tuşuna bas.\nHer tuş tek bir iş yapar: o tuş diğer eylemlerden kaldırılır.",
   "vivecraft.options.bindings.press": "Bir tuşa bas",
   "vivecraft.options.bindings.waiting": "'%s' için tuşa bas (8 saniye)",
   "vivecraft.options.bindings.cancelled": "Tuşa basılmadı, hiçbir şey değişmedi",
@@ -884,5 +884,8 @@
   "vivecraft.xrinput.left.squeeze.value": "Sol Grip",
   "vivecraft.xrinput.right.squeeze.value": "Sağ Grip",
   "vivecraft.xrinput.left.thumbstick.click": "Sol Çubuğa Basma",
-  "vivecraft.xrinput.right.thumbstick.click": "Sağ Çubuğa Basma"
+  "vivecraft.xrinput.right.thumbstick.click": "Sağ Çubuğa Basma",
+  "vivecraft.options.bindings.lastpressed": "Son algılanan tuş: %s   |   Anında değişim: %s",
+  "vivecraft.options.COMPAT_ROOM_WALK": "Odada Yürüme (Sunucu)",
+  "vivecraft.options.COMPAT_ROOM_WALK.tooltip": "Sunucu Uyumlu Kontroller açıkken: odanda gerçekten yürüyünce karakterin de oraya yürür, hareket tuşlarına basıyormuş gibi, böylece anticheat kabul eder.\nKarakter normal hızda yürür ve duvarlarda durur."
 }
