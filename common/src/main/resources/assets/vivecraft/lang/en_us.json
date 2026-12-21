@@ -1043,5 +1043,6 @@
   "vivecraft.options.bindings.protected": "'%s' needs at least one button",
   "vivecraft.options.bindings.removed": "%s removed from '%s'",
   "vivecraft.options.THROW_MODE": "Throw Mode",
-  "vivecraft.options.THROW_MODE.tooltip": "If ON, flicking your main hand forward quickly drops one item from it, like pressing Q.\nDoesn't trigger when your hand hits a block."
+  "vivecraft.options.THROW_MODE.tooltip": "If ON, flicking your main hand forward quickly drops one item from it, like pressing Q.\nDoesn't trigger when your hand hits a block.",
+  "vivecraft.options.bindings.actionreset": "'%s' is back to default: %s"
 }

@@ -118,10 +118,19 @@ public class GuiBindings extends GuiListScreen {
         // modifier
         list.add(new SettingsList.CategoryEntry(Component.translatable("vivecraft.options.bindings.layer2")));
         this.modifierButton = Button.builder(Component.empty(), b -> {})
-            .size(SettingsList.WidgetEntry.VALUE_BUTTON_WIDTH, 20).build();
-        this.modifierEntry = new SettingsList.WidgetEntry(
+            .size(SettingsList.ResettableEntry.VALUE_BUTTON_WIDTH, 20).build();
+        this.modifierEntry = new SettingsList.ResettableEntry(
             Component.translatable("vivecraft.options.bindings.modifier"), this.modifierButton,
-            () -> Component.translatable("vivecraft.options.bindings.modifier.tooltip").getString());
+            () -> Component.translatable("vivecraft.options.bindings.modifier.tooltip").getString(),
+            () -> xr.getModifierPath() != null,
+            () -> {
+                XRBindingOverrides.remove(profile, XRBindingOverrides.MODIFIER);
+                XRBindingOverrides.save();
+                xr.invalidateLayers();
+                this.status = Component.translatable("vivecraft.options.bindings.modifier.removed")
+                    .withStyle(ChatFormatting.GREEN);
+                this.updateLabels();
+            });
         list.add(this.modifierEntry);
 
         // actions
@@ -134,12 +143,14 @@ public class GuiBindings extends GuiListScreen {
             for (XRInputAction action : group.getValue()) {
                 // the button only shows the binding, assigning is done by pointing at the row and pressing
                 Button button = Button.builder(Component.empty(), b -> {})
-                    .size(SettingsList.WidgetEntry.VALUE_BUTTON_WIDTH, 20)
+                    .size(SettingsList.ResettableEntry.VALUE_BUTTON_WIDTH, 20)
                     .build();
                 this.buttons.put(action.name, button);
-                SettingsList.WidgetEntry entry = new SettingsList.WidgetEntry(
+                SettingsList.ResettableEntry entry = new SettingsList.ResettableEntry(
                     Component.translatable(action.keyBinding.getName()), button,
-                    () -> Component.translatable("vivecraft.options.bindings.tooltip").getString());
+                    () -> Component.translatable("vivecraft.options.bindings.tooltip").getString(),
+                    () -> !isDefault(xr, profile, action),
+                    () -> this.resetAction(xr, profile, action));
                 this.entryActions.put(entry, action);
                 list.add(entry);
             }
@@ -216,8 +227,50 @@ public class GuiBindings extends GuiListScreen {
         return Component.translatableWithFallback(key, rest);
     }
 
+    /**
+     * @return the row the pointer is on, null when it is on a reset button
+     */
     private SettingsList.BaseEntry hoveredEntry() {
-        return this.list == null ? null : this.list.getHovered();
+        SettingsList.BaseEntry hovered = this.list == null ? null : this.list.getHovered();
+        if (hovered instanceof SettingsList.ResettableEntry resettable && resettable.isResetHovered()) {
+            return null;
+        }
+        return hovered;
+    }
+
+    private static boolean isDefault(MCOpenXR xr, String profile, XRInputAction action) {
+        List<String> defaults = xr.getDefaultPaths(profile, action.name);
+        List<String> paths = action.getPaths(profile, 0);
+        return action.getPaths(profile, 1).isEmpty() && defaults.size() == paths.size() &&
+            defaults.containsAll(paths);
+    }
+
+    /**
+     * puts the default buttons back on the action, and removes its 2nd layer buttons
+     */
+    private void resetAction(MCOpenXR xr, String profile, XRInputAction action) {
+        if (this.pending != null || this.pendingModifier) return;
+        List<String> defaults = xr.getDefaultPaths(profile, action.name);
+        String modifier = xr.getModifierPath();
+        // every button does one thing, so the default buttons are taken from other actions
+        for (XRInputAction other : XRBindingProfiles.getActions()) {
+            if (other == action) continue;
+            List<String> otherPaths = new ArrayList<>(other.getPaths(profile, 0));
+            if (!otherPaths.removeAll(defaults)) continue;
+            if (otherPaths.isEmpty() && PROTECTED.contains(other.keyBinding.getName())) continue;
+            setBinding(xr, profile, other, 0, otherPaths);
+        }
+        if (modifier != null && defaults.contains(modifier)) {
+            // the default button was the modifier
+            XRBindingOverrides.remove(profile, XRBindingOverrides.MODIFIER);
+            xr.invalidateLayers();
+        }
+        setBinding(xr, profile, action, 1, List.of());
+        setBinding(xr, profile, action, 0, defaults);
+        XRBindingOverrides.save();
+        this.status = Component.translatable("vivecraft.options.bindings.actionreset",
+            Component.translatable(action.keyBinding.getName()), pathsName(defaults)).withStyle(ChatFormatting.GREEN);
+        this.updateLabels();
     }
 
     /**

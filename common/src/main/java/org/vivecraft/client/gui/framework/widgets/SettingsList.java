@@ -406,6 +406,26 @@ public class SettingsList extends ContainerObjectSelectionList<SettingsList.Base
                 });
         }
 
+        /**
+         * QuestCraft: entry with a reset button that keeps its widget
+         */
+        public ResettableEntry(
+            Component name, AbstractWidget widget, Supplier<String> tooltipSupplier, BooleanSupplier canReset,
+            Runnable reset)
+        {
+            this(name, widget, tooltipSupplier, null, canReset, () -> {
+                reset.run();
+                return widget;
+            });
+        }
+
+        /**
+         * @return if the pointer is on the reset button
+         */
+        public boolean isResetHovered() {
+            return this.resetButton.isHovered();
+        }
+
         private ResettableEntry(
             Component name, AbstractWidget widget, Supplier<String> tooltipSupplier, BooleanSupplier isActive,
             BooleanSupplier canReset, Supplier<AbstractWidget> resetAction)

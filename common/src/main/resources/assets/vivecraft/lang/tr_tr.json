@@ -923,5 +923,6 @@
   "vivecraft.options.bindings.protected": "'%s' için en az bir tuş gerekli",
   "vivecraft.options.bindings.removed": "%s, '%s' eyleminden kaldırıldı",
   "vivecraft.options.THROW_MODE": "Atma Modu",
-  "vivecraft.options.THROW_MODE.tooltip": "AÇIK ise ana elini hızlıca öne doğru savurunca elindeki eşyadan bir tane atar, Q'ya basmak gibi.\nElin bir bloğa çarpıyorsa çalışmaz."
+  "vivecraft.options.THROW_MODE.tooltip": "AÇIK ise ana elini hızlıca öne doğru savurunca elindeki eşyadan bir tane atar, Q'ya basmak gibi.\nElin bir bloğa çarpıyorsa çalışmaz.",
+  "vivecraft.options.bindings.actionreset": "'%s' varsayılana döndü: %s"
 }
