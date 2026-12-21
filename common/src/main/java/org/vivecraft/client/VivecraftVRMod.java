@@ -130,6 +130,17 @@ public class VivecraftVRMod {
         KeyMapping.Category.GAMEPLAY);
     public final KeyMapping keyWalkabout = new KeyMapping("vivecraft.key.walkabout", -1,
         KeyMapping.Category.MOVEMENT);
+    // QuestCraft: keys for things that need a keyboard combination normally
+    public final KeyMapping keyDebugOverlay = new KeyMapping("vivecraft.key.debugOverlay", -1,
+        KeyMapping.Category.MISC);
+    public final KeyMapping keyHitboxes = new KeyMapping("vivecraft.key.hitboxes", -1,
+        KeyMapping.Category.MISC);
+    public final KeyMapping keyPieChart = new KeyMapping("vivecraft.key.pieChart", -1,
+        KeyMapping.Category.MISC);
+    public final KeyMapping keyHeightFix = new KeyMapping("vivecraft.key.heightFix", -1,
+        KeyMapping.Category.MISC);
+    public final KeyMapping keyBindingProfile = new KeyMapping("vivecraft.key.bindingProfile", -1,
+        KeyMapping.Category.MISC);
 
     /**
      * initializes the Vivecraft KeyMapping sets, if they aren't set yet
@@ -167,6 +178,11 @@ public class VivecraftVRMod {
             this.userKeyBindingSet.add(this.keyQuickCommand11);
             this.userKeyBindingSet.add(this.keyQuickCommand12);
             this.userKeyBindingSet.add(this.keyToggleWalkUpBlocks);
+            this.userKeyBindingSet.add(this.keyDebugOverlay);
+            this.userKeyBindingSet.add(this.keyHitboxes);
+            this.userKeyBindingSet.add(this.keyPieChart);
+            this.userKeyBindingSet.add(this.keyHeightFix);
+            this.userKeyBindingSet.add(this.keyBindingProfile);
 
             this.hiddenKeyBindingSet.add(GuiHandler.KEY_LEFT_CLICK);
             this.hiddenKeyBindingSet.add(GuiHandler.KEY_RIGHT_CLICK);

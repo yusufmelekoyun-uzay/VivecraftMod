@@ -79,6 +79,10 @@ public class ServerCompat {
         mineTicks = MINE_TICKS;
     }
 
+    public static boolean isMining() {
+        return minePos != null;
+    }
+
     public static void stopMining() {
         Minecraft mc = Minecraft.getInstance();
         if (minePos != null && mc.gameMode != null && mc.gameMode.isDestroying()) {

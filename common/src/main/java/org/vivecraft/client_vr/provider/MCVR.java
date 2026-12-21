@@ -923,6 +923,9 @@ public abstract class MCVR<T extends InputAction> {
             this.triggerBindingHapticPulse(MOD.keyHotbarPrev, 250);
         }
 
+        // QuestCraft: F3, hitboxes, pie chart, height fix, binding profiles, throw mode
+        org.vivecraft.client_vr.gameplay.QuestCraftKeys.process(this.mc);
+
         // quick torch, checks for a torch in the hotbar, and places it
         if (MOD.keyQuickTorch.consumeClick() && this.mc.player != null && this.mc.gui.screen() == null) {
             for (int slot = 0; slot < 9; slot++) {

@@ -323,6 +323,7 @@ public class MCOpenXR extends MCVR<XRInputAction> {
                 logError(error, "xrGetCurrentInteractionProfile", "left");
                 this.activeController[LEFT_CONTROLLER] = getString(state.interactionProfile());
 
+                this.updateLayers();
                 this.inputActions.values().forEach(this::readNewData);
 
                 //TODO Not needed it seems? Poses come from the action space
@@ -398,6 +399,7 @@ public class MCOpenXR extends MCVR<XRInputAction> {
                 if (handedAction.hand() != controller) {
                     continue;
                 }
+                boolean wasOn = action.digitalData.get(i).state;
                 switch (handedAction.action()) {
                     case BOOLEAN, DOUBLE_PRESS, LONG_PRESS, HOLD, TOGGLE ->
                         this.readBoolean(action, handedAction.hand(), i);
@@ -405,6 +407,14 @@ public class MCOpenXR extends MCVR<XRInputAction> {
                     case VEC1 -> this.readFloat(action, handedAction.hand(), i);
 
                     case VEC2 -> this.readVecData(action, handedAction.hand(), i);
+                }
+                // QuestCraft: buttons pressed with the modifier only trigger their layer 2 actions
+                String controllerProfile = this.activeController[controller.ordinal()];
+                if (handedAction.action() != ActionType.VEC2 &&
+                    !this.isHandleAllowed(action.getPath(controllerProfile, i),
+                        action.getLayer(controllerProfile, i)))
+                {
+                    releaseData(action, i, wasOn);
                 }
             }
         }
@@ -1391,17 +1401,205 @@ public class MCOpenXR extends MCVR<XRInputAction> {
     public void rebind(String profile, String actionName, List<String> paths) {
         XRInputAction action = this.getInputActionByName(actionName);
         if (action == null) return;
+        this.rebind(profile, actionName, paths, action.getPaths(profile, 1));
+    }
+
+    /**
+     * changes the physical inputs of the action for both layers, the change is not saved here
+     */
+    public void rebind(String profile, String actionName, List<String> paths, List<String> layer2Paths) {
+        XRInputAction action = this.getInputActionByName(actionName);
+        if (action == null) return;
+        // copies, the lists could be from the action itself
+        List<String> normal = new ArrayList<>(paths);
+        List<String> shifted = new ArrayList<>(layer2Paths);
         action.unpressBindingImmediately();
         action.clearHandles(profile);
         Map<String, ActionType> mapping = ControllerMapping.getMapping(profile);
-        for (String path : paths) {
-            Long handle = this.mappedBindings.get(new ActionBind(action.actionSet, path));
-            if (!mapping.containsKey(path) || handle == null || handle == 0L) continue;
-            action.addHandle(profile, handle, handOf(path), mapping.get(path), path);
+        for (int layer = 0; layer < 2; layer++) {
+            for (String path : layer == 0 ? normal : shifted) {
+                Long handle = this.mappedBindings.get(new ActionBind(action.actionSet, path));
+                if (!mapping.containsKey(path) || handle == null || handle == 0L) continue;
+                action.addHandle(profile, handle, handOf(path), mapping.get(path), path, layer);
+            }
         }
         if (action.type == null) {
             action.setType(ActionType.BOOLEAN);
         }
+        this.layerCacheProfile = null;
+    }
+
+    /**
+     * applies the saved bindings of the active binding profile to the given actions
+     */
+    public void applyOverrides(String profile, Collection<String> actionNames) {
+        Map<String, List<String>> overrides = XRBindingOverrides.get(profile);
+        for (String name : actionNames) {
+            if (this.getInputActionByName(name) == null) continue;
+            List<String> normal = overrides.get(name);
+            if (normal == null) {
+                normal = this.getDefaultPaths(profile, name);
+            }
+            List<String> shifted = overrides.getOrDefault(XRBindingOverrides.LAYER2 + name, List.of());
+            this.rebind(profile, name, normal, shifted);
+        }
+        this.layerCacheProfile = null;
+    }
+
+    // modifier button: while it is held, buttons use their layer 2 bindings
+
+    private String layerCacheProfile;
+    private String modifierPath;
+    private final Set<String> layer2Paths = new HashSet<>();
+    private final Set<String> downPaths = new HashSet<>();
+    private final Set<String> shiftedPaths = new HashSet<>();
+    private boolean modifierWasDown;
+    private boolean modifierUsed;
+
+    /**
+     * reloads the modifier and layer 2 buttons
+     */
+    public void invalidateLayers() {
+        this.layerCacheProfile = null;
+    }
+
+    /**
+     * @return the modifier button of the current controllers, or null
+     */
+    @Nullable
+    public String getModifierPath() {
+        this.updateLayerCache();
+        return this.modifierPath;
+    }
+
+    private void updateLayerCache() {
+        String profile = this.getActiveProfile();
+        if (profile == null || profile.equals(this.layerCacheProfile)) return;
+        this.layerCacheProfile = profile;
+        List<String> modifier = XRBindingOverrides.getPaths(profile, XRBindingOverrides.MODIFIER);
+        this.modifierPath = modifier == null || modifier.isEmpty() ? null : modifier.getFirst();
+        this.layer2Paths.clear();
+        for (XRInputAction action : this.inputActions.values()) {
+            this.layer2Paths.addAll(action.getPaths(profile, 1));
+        }
+    }
+
+    /**
+     * called every frame before the actions are read: decides which buttons were pressed with the modifier
+     */
+    private void updateLayers() {
+        this.updateLayerCache();
+        if (this.modifierPath == null) {
+            this.shiftedPaths.clear();
+            this.modifierWasDown = false;
+            return;
+        }
+        boolean modifierDown = this.isPathDown(this.modifierPath, 0.5F);
+        for (String path : this.layer2Paths) {
+            boolean down = this.isPathDown(path, 0.5F);
+            if (down && this.downPaths.add(path)) {
+                // the layer is decided when the button goes down, and kept until it is released
+                if (modifierDown) {
+                    this.shiftedPaths.add(path);
+                }
+            } else if (!down) {
+                this.downPaths.remove(path);
+                this.shiftedPaths.remove(path);
+            }
+        }
+        if (modifierDown && !this.modifierWasDown) {
+            this.modifierUsed = false;
+        }
+        if (modifierDown && !this.modifierUsed && this.getPressedButton(0.75F, this.modifierPath) != null) {
+            this.modifierUsed = true;
+        }
+        if (!modifierDown && this.modifierWasDown && !this.modifierUsed) {
+            // pressed alone: F3 screen
+            if (this.mc.gui.screen() == null && this.mc.player != null) {
+                this.mc.debugEntries.toggleDebugOverlay();
+            }
+        }
+        this.modifierWasDown = modifierDown;
+    }
+
+    private boolean isHandleAllowed(String path, int layer) {
+        if (path == null || !isButtonPath(path)) {
+            return layer == 0;
+        }
+        if (path.equals(this.modifierPath)) {
+            return false;
+        }
+        return layer == 1 ? this.shiftedPaths.contains(path) : !this.shiftedPaths.contains(path);
+    }
+
+    /**
+     * makes the handle read as released, keeping the change info so the key gets released
+     */
+    private static void releaseData(XRInputAction action, int index, boolean wasOn) {
+        XRInputAction.DigitalData digital = action.digitalData.get(index);
+        digital.state = false;
+        digital.isChanged = wasOn;
+        digital.hold = false;
+        XRInputAction.AnalogData analog = action.analogData.get(index);
+        analog.deltaX = wasOn ? -analog.x : 0.0F;
+        analog.x = 0.0F;
+        analog.isChanged = wasOn;
+    }
+
+    // height fix
+
+    private float heightOffset = 0.0F;
+    private float recenterYaw = 0.0F;
+    private float recenterX = 0.0F;
+    private float recenterZ = 0.0F;
+
+    /**
+     * moves the tracking space up or down, so the current head height is the standing height.
+     * When already standing it is reset
+     *
+     * @return the new offset in meters
+     */
+    public float fixHeight() {
+        float stageY = this.hmdPose.m31() - this.heightOffset;
+        float target = org.vivecraft.client_vr.settings.AutoCalibration.getPlayerHeight();
+        float offset = target - stageY;
+        if (Math.abs(offset) < 0.2F) {
+            offset = 0.0F;
+        }
+        this.heightOffset = offset;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            this.rebuildAppSpace(stack);
+        }
+        return offset;
+    }
+
+    /**
+     * creates the app space from the stage space with the current recenter and height offset
+     */
+    private boolean rebuildAppSpace(MemoryStack stack) {
+        if (this.xrStageSpace == null) return false;
+        XrPosef pose = XrPosef.calloc(stack);
+        pose.orientation().set(0.0F, (float) Math.sin(this.recenterYaw * 0.5F), 0.0F,
+            (float) Math.cos(this.recenterYaw * 0.5F));
+        // the space origin goes below the floor to lift everything up
+        pose.position$().set(this.recenterX, -this.heightOffset, this.recenterZ);
+
+        XrReferenceSpaceCreateInfo createInfo = XrReferenceSpaceCreateInfo.calloc(stack)
+            .type(XR10.XR_TYPE_REFERENCE_SPACE_CREATE_INFO)
+            .referenceSpaceType(XR10.XR_REFERENCE_SPACE_TYPE_STAGE)
+            .poseInReferenceSpace(pose);
+        PointerBuffer pp = stack.callocPointer(1);
+        int error = XR10.xrCreateReferenceSpace(this.session, createInfo, pp);
+        logError(error, "xrCreateReferenceSpace", "app space");
+        if (error < 0) {
+            return false;
+        }
+        XrSpace old = this.xrAppSpace;
+        this.xrAppSpace = new XrSpace(pp.get(0), this.session);
+        if (old != null && old != this.xrStageSpace && old != this.xrLocalSpace) {
+            logError(XR10.xrDestroySpace(old), "xrDestroySpace", "old xrAppSpace");
+        }
+        return true;
     }
 
     /**
@@ -1410,12 +1608,58 @@ public class MCOpenXR extends MCVR<XRInputAction> {
      */
     @Nullable
     public String getPressedButton(float threshold) {
+        return this.getPressedButton(threshold, null);
+    }
+
+    /**
+     * @return if the button is held down right now
+     */
+    public boolean isPathDown(String path, float threshold) {
+        String profile = this.getActiveProfile();
+        if (profile == null || this.session == null) return false;
+        ActionType type = ControllerMapping.getMapping(profile).get(path);
+        if (type == null) return false;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            for (VRInputActionSet set : VRInputActionSet.values()) {
+                Long handle = this.mappedBindings.get(new ActionBind(set, path));
+                if (handle == null || handle == 0L) continue;
+                if (this.readButton(stack, handle, set, path, type, threshold)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean readButton(
+        MemoryStack stack, long handle, VRInputActionSet set, String path, ActionType type, float threshold)
+    {
+        XrActionStateGetInfo info = XrActionStateGetInfo.calloc(stack);
+        info.type$Default();
+        info.action(new XrAction(handle, new XrActionSet(this.actionSetHandles.get(set), this.instance)));
+        info.subactionPath(getPath(path.contains("/left/") ? BOTH_HANDS[0] : BOTH_HANDS[1]));
+        if (type == ActionType.VEC1) {
+            XrActionStateFloat state = XrActionStateFloat.calloc(stack).type$Default();
+            return XR10.xrGetActionStateFloat(this.session, info, state) >= 0 &&
+                state.isActive() && state.currentState() > threshold;
+        } else {
+            XrActionStateBoolean state = XrActionStateBoolean.calloc(stack).type$Default();
+            return XR10.xrGetActionStateBoolean(this.session, info, state) >= 0 &&
+                state.isActive() && state.currentState();
+        }
+    }
+
+    /**
+     * @param exclude a button to ignore, or null
+     */
+    @Nullable
+    public String getPressedButton(float threshold, @Nullable String exclude) {
         String profile = this.getActiveProfile();
         if (profile == null || this.session == null) return null;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             for (var entry : ControllerMapping.getMapping(profile).entrySet()) {
                 String path = entry.getKey();
-                if (!isButtonPath(path)) continue;
+                if (!isButtonPath(path) || path.equals(exclude)) continue;
                 for (VRInputActionSet set : VRInputActionSet.values()) {
                     Long handle = this.mappedBindings.get(new ActionBind(set, path));
                     if (handle == null || handle == 0L) continue;
@@ -1474,13 +1718,28 @@ public class MCOpenXR extends MCVR<XRInputAction> {
                     basic.add(new Suggestion(handle, inputAction.actionSet, binding.controller()));
                 }
                 for (var override : overrides.entrySet()) {
-                    XRInputAction inputAction = this.getInputActionByName(override.getKey());
+                    String key = override.getKey();
+                    if (key.equals(XRBindingOverrides.MODIFIER)) {
+                        // the modifier is read directly, from the global set
+                        for (String path : override.getValue()) {
+                            Long handle = this.mappedBindings.get(new ActionBind(VRInputActionSet.GLOBAL, path));
+                            if (mapping.containsKey(path) && handle != null && handle != 0L) {
+                                basic.add(new Suggestion(handle, VRInputActionSet.GLOBAL, path));
+                            }
+                        }
+                        continue;
+                    }
+                    int layer = key.startsWith(XRBindingOverrides.LAYER2) ? 1 : 0;
+                    if (layer == 1) {
+                        key = key.substring(XRBindingOverrides.LAYER2.length());
+                    }
+                    XRInputAction inputAction = this.getInputActionByName(key);
                     if (inputAction == null) continue;
                     if (inputAction.type == null) inputAction.setType(ActionType.BOOLEAN);
                     for (String path : override.getValue()) {
                         Long handle = this.mappedBindings.get(new ActionBind(inputAction.actionSet, path));
                         if (!mapping.containsKey(path) || handle == null || handle == 0L) continue;
-                        inputAction.addHandle(headset, handle, handOf(path), mapping.get(path), path);
+                        inputAction.addHandle(headset, handle, handOf(path), mapping.get(path), path, layer);
                         basic.add(new Suggestion(handle, inputAction.actionSet, path));
                     }
                 }
@@ -1778,26 +2037,12 @@ public class MCOpenXR extends MCVR<XRInputAction> {
             float yaw = (float) Math.atan2(-forward.x, -forward.z);
             XrVector3f position = location.pose().position$();
 
-            XrPosef pose = XrPosef.calloc(stack);
-            pose.orientation().set(0.0F, (float) Math.sin(yaw * 0.5F), 0.0F, (float) Math.cos(yaw * 0.5F));
-            pose.position$().set(position.x(), 0.0F, position.z());
-
-            XrReferenceSpaceCreateInfo createInfo = XrReferenceSpaceCreateInfo.calloc(stack)
-                .type(XR10.XR_TYPE_REFERENCE_SPACE_CREATE_INFO)
-                .referenceSpaceType(XR10.XR_REFERENCE_SPACE_TYPE_STAGE)
-                .poseInReferenceSpace(pose);
-            PointerBuffer pp = stack.callocPointer(1);
-            error = XR10.xrCreateReferenceSpace(this.session, createInfo, pp);
-            logError(error, "xrCreateReferenceSpace", "recentered STAGE");
-            if (error < 0) {
+            this.recenterYaw = yaw;
+            this.recenterX = position.x();
+            this.recenterZ = position.z();
+            if (!this.rebuildAppSpace(stack)) {
                 this.recenterPending = false;
                 return;
-            }
-
-            XrSpace old = this.xrAppSpace;
-            this.xrAppSpace = new XrSpace(pp.get(0), this.session);
-            if (old != null) {
-                logError(XR10.xrDestroySpace(old), "xrDestroySpace", "old xrAppSpace");
             }
             this.recenterPending = false;
             // re-place open screens in front of the head once the new poses have reached the game

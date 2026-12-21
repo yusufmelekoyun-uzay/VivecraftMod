@@ -44,13 +44,57 @@ public class XRInputAction extends InputAction {
      */
     private final Map<String, List<String>> paths = new HashMap<>();
 
+    /**
+     * QuestCraft: binding layer of the handles, 0 = normal, 1 = while the modifier button is held
+     */
+    private final Map<String, List<Integer>> layers = new HashMap<>();
+
+    /**
+     * @return all paths of the handles, both layers
+     */
     public List<String> getPaths(String controller) {
         return this.paths.getOrDefault(controller, List.of());
     }
 
+    /**
+     * @return the paths of the handles of one layer
+     */
+    public List<String> getPaths(String controller, int layer) {
+        List<String> all = this.paths.getOrDefault(controller, List.of());
+        List<Integer> handleLayers = this.layers.getOrDefault(controller, List.of());
+        List<String> list = new ArrayList<>();
+        for (int i = 0; i < all.size(); i++) {
+            int handleLayer = i < handleLayers.size() ? handleLayers.get(i) : 0;
+            if (handleLayer == layer && all.get(i) != null) {
+                list.add(all.get(i));
+            }
+        }
+        return list;
+    }
+
+    /**
+     * @return the path of handle {@code index}, or null if not known
+     */
+    public String getPath(String controller, int index) {
+        List<String> list = this.paths.get(controller);
+        return list != null && index < list.size() ? list.get(index) : null;
+    }
+
+    public int getLayer(String controller, int index) {
+        List<Integer> list = this.layers.get(controller);
+        return list != null && index < list.size() ? list.get(index) : 0;
+    }
+
     public void addHandle(String controller, Long handle, ControllerType hand, ActionType actionType, String path) {
+        addHandle(controller, handle, hand, actionType, path, 0);
+    }
+
+    public void addHandle(
+        String controller, Long handle, ControllerType hand, ActionType actionType, String path, int layer)
+    {
         this.paths.computeIfAbsent(controller, c -> new ArrayList<>()).add(path);
-        addHandle(controller, handle, hand, actionType);
+        this.layers.computeIfAbsent(controller, c -> new ArrayList<>()).add(layer);
+        addHandle(controller, handle, hand, actionType, false);
     }
 
     /**
@@ -60,6 +104,7 @@ public class XRInputAction extends InputAction {
     public void clearHandles(String controller) {
         this.handles.remove(controller);
         this.paths.remove(controller);
+        this.layers.remove(controller);
         for (int i = 0; i < this.digitalData.size(); i++) {
             this.digitalData.set(i, new DigitalData());
             this.analogData.set(i, new AnalogData());
@@ -68,6 +113,17 @@ public class XRInputAction extends InputAction {
     }
 
     public void addHandle(String controller, Long handle, ControllerType hand, ActionType actionType) {
+        addHandle(controller, handle, hand, actionType, true);
+    }
+
+    private void addHandle(
+        String controller, Long handle, ControllerType hand, ActionType actionType, boolean withoutPath)
+    {
+        if (withoutPath) {
+            // keep the path/layer lists aligned with the handles
+            this.paths.computeIfAbsent(controller, c -> new ArrayList<>()).add(null);
+            this.layers.computeIfAbsent(controller, c -> new ArrayList<>()).add(0);
+        }
         if (!handles.containsKey(controller)) {
             var list = new ArrayList<HandedAction>();
             list.add(new HandedAction(handle, hand, actionType));
