@@ -1,4 +1,4 @@
-name: api-dump
+name: api-dump2
 on:
   push:
     branches: [api-dump]
@@ -26,13 +26,13 @@ jobs:
           for j in $(cat jars.txt); do if unzip -l "$j" 2>/dev/null | grep -q "net/minecraft/client/KeyboardHandler.class"; then JAR=$j; break; fi; done
           echo "JAR=$JAR"
           mkdir out
-          for c in net.minecraft.client.KeyboardHandler net.minecraft.client.Minecraft net.minecraft.client.player.LocalPlayer net.minecraft.client.KeyMapping net.minecraft.client.gui.components.DebugScreenOverlay; do javap -p -classpath "$JAR" $c > out/$c.txt 2>&1 || true; done
+          for c in net.minecraft.client.gui.screens.Screen net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.gui.Gui net.minecraft.client.gui.components.EditBox net.minecraft.client.KeyboardHandler net.minecraft.client.Minecraft net.minecraft.client.player.LocalPlayer net.minecraft.client.KeyMapping net.minecraft.client.gui.components.DebugScreenOverlay; do javap -p -classpath "$JAR" $c > out/$c.txt 2>&1 || true; done
           unzip -l "$JAR" | grep -i -E "debug|piechart|PieChart" | awk '{print $4}' > out/debugclasses.txt
           for c in $(grep -i -E "PieChart|DebugScreenEntryList|DebugScreenEntries|DebugEntry|DebugOptions" out/debugclasses.txt | grep -v '\$' | sed 's/\.class$//; s#/#.#g'); do javap -p -classpath "$JAR" $c > out/$c.txt 2>&1 || true; done
           javap -c -p -classpath "$JAR" net.minecraft.client.KeyboardHandler > out/KeyboardHandler-code.txt 2>&1 || true
           tar czf api-dump.tgz out
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: api-dump
-          name: api-dump
+          tag_name: api-dump2
+          name: api-dump2
           files: api-dump.tgz
