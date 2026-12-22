@@ -81,12 +81,20 @@ public class GuiMainVRSettings extends GuiVROptionsBase {
 
             if (this.dataHolder.vrSettings.seated) {
                 super.init(this.vrSeatedOptions, true);
+                super.init(new VROptionLayout[]{new VROptionLayout(GuiShaderBrowser.class,
+                    VROptionLayout.Position.POS_LEFT, 7.0F, true, "vivecraft.options.screen.shaders.button")
+                }, false);
             } else {
                 super.init(this.vrStandingOptions, true);
 
                 if (this.dataHolder.vrSettings.allowStandingOriginOffset) {
                     super.init(new VROptionLayout[]{new VROptionLayout(VRSettings.VrOptions.RESET_ORIGIN,
                         VROptionLayout.Position.POS_LEFT, 7.0F, true, null)
+                    }, false);
+                } else {
+                    // QuestCraft: shader packs from Modrinth
+                    super.init(new VROptionLayout[]{new VROptionLayout(GuiShaderBrowser.class,
+                        VROptionLayout.Position.POS_LEFT, 7.0F, true, "vivecraft.options.screen.shaders.button")
                     }, false);
                 }
             }
